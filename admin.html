@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Orchid Exam Prep — Private Upload Console</title>
+<title>Orchid Exam Prep — Private Upload & Pro Console</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/webp" href="https://almueed01.github.io/orchid-soft/icon.webp">
 <style>
@@ -17,20 +17,28 @@
   header { background: var(--navy); color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
   .brand { font-weight: 700; font-size: 16px; }
   .hdr-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; text-decoration: none; }
-  main { max-width: 780px; margin: 22px auto; padding: 0 16px; }
+  main { max-width: 820px; margin: 22px auto; padding: 0 16px; }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(15,23,42,0.04); }
   h2 { font-size: 18px; margin-bottom: 6px; }
   .sub { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
   label { display: block; font-size: 12.5px; font-weight: 600; margin: 10px 0 4px; }
   input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 13.5px; font-family: inherit; }
-  textarea { min-height: 150px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; }
+  textarea { min-height: 140px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
   @media (max-width: 600px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
   .btn { border: none; border-radius: 10px; padding: 10px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer; background: var(--primary); color: #fff; margin-top: 12px; }
   .btn:hover { background: var(--primary-dark); }
   .btn.emerald { background: var(--emerald); }
+  .btn.amber { background: #F59E0B; color: #0F172A; }
+  .btn.danger { background: #FEE2E2; color: #B91C1C; }
   .btn.ghost { background: #F1F5F9; color: var(--navy); }
+  .btn.sm { padding: 5px 10px; font-size: 12px; margin-top: 0; border-radius: 8px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #F1F5F9; color: var(--muted); }
+  .badge.gold { background: #FEF3C7; color: #B45309; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { font-size: 12px; color: var(--muted); }
   .err { color: #DC2626; font-size: 13px; margin-top: 8px; }
   .ok { color: #059669; font-size: 13px; margin-top: 8px; font-weight: 600; }
   .hidden { display: none !important; }
@@ -39,7 +47,7 @@
 </head>
 <body>
 <header>
-  <div class="brand">🔒 Orchid Exam Prep — Upload Console</div>
+  <div class="brand">🔒 Orchid Exam Prep — Admin Console</div>
   <div style="display:flex;gap:8px;">
     <a class="hdr-btn" href="./">Student App</a>
     <button id="logoutBtn" class="hdr-btn hidden" onclick="logout()">Lock</button>
@@ -50,7 +58,7 @@
   <!-- Login View -->
   <div id="loginView" class="card" style="max-width:440px;margin:40px auto;">
     <h2>Admin Unlock</h2>
-    <p class="sub">Password is verified inside Supabase (SHA-256). Nobody can upload without it.</p>
+    <p class="sub">Password is verified inside Supabase (SHA-256). Nobody can upload or grant Pro without it.</p>
     <label>Admin Password</label>
     <input id="adminPass" type="password" placeholder="Enter your private admin password" onkeydown="if(event.key==='Enter')unlock()">
     <div id="loginMsg" class="err"></div>
@@ -62,21 +70,14 @@
     <!-- 1. Create Exam -->
     <div class="card">
       <h2>1. Create New Exam</h2>
-      <p class="sub">Choose a job-prep category so students can filter easily.</p>
       <label>Exam Title</label>
       <input id="exTitle" type="text" placeholder="e.g., 47th BCS Preliminary Model Test 01">
       <div class="grid3">
         <div>
           <label>Category</label>
           <select id="exCat">
-            <option>BCS</option>
-            <option>Bank</option>
-            <option>Primary</option>
-            <option>NTRCA</option>
-            <option>Bangla</option>
-            <option>English</option>
-            <option>Math</option>
-            <option>GK</option>
+            <option>BCS</option><option>Bank</option><option>Primary</option><option>NTRCA</option>
+            <option>Bangla</option><option>English</option><option>Math</option><option>GK</option>
           </select>
         </div>
         <div>
@@ -88,36 +89,35 @@
           <input id="exNeg" type="number" value="0.25" step="0.05" min="0">
         </div>
       </div>
-      <label style="display:flex;align-items:center;gap:8px;margin-top:12px;">
-        <input id="exPub" type="checkbox" checked style="width:auto;"> Publish immediately for students
-      </label>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;">
+        <label style="display:flex;align-items:center;gap:8px;margin:0;">
+          <input id="exPub" type="checkbox" checked style="width:auto;"> Publish immediately
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;margin:0;color:#B45309;">
+          <input id="exPro" type="checkbox" style="width:auto;"> ★ Paid / Pro Only Exam
+        </label>
+      </div>
       <div id="exMsg"></div>
       <button class="btn" onclick="createExam()">Create Exam</button>
     </div>
 
-    <!-- 2. Select Exam -->
+    <!-- 2. Upload Questions -->
     <div class="card">
       <h2>2. Upload Questions to Exam</h2>
       <label>Target Exam</label>
       <select id="targetExam"></select>
-
       <div style="margin-top:14px;display:flex;gap:8px;">
         <button id="modeBulkBtn" class="btn" style="margin-top:0;" onclick="setMode('bulk')">Bulk Paste (Fast)</button>
         <button id="modeSingleBtn" class="btn ghost" style="margin-top:0;" onclick="setMode('single')">Single Question</button>
       </div>
-
-      <!-- Bulk Mode -->
       <div id="bulkBox" style="margin-top:12px;">
         <p class="sub" style="margin-bottom:4px;">One question per line using <strong>|</strong> separator:</p>
         <pre>Question | Option A | Option B | Option C | Option D | Correct(A/B/C/D) | Explanation (optional)</pre>
         <textarea id="bulkText" placeholder="Capital of Bangladesh? | Chittagong | Dhaka | Sylhet | Rajshahi | B | Dhaka is the capital."></textarea>
         <button class="btn emerald" onclick="uploadBulk()">Upload All Questions</button>
       </div>
-
-      <!-- Single Mode -->
       <div id="singleBox" class="hidden" style="margin-top:12px;">
-        <label>Question Text</label>
-        <input id="qText" type="text" placeholder="Type the MCQ question">
+        <label>Question Text</label><input id="qText" type="text">
         <div class="grid2">
           <div><label>Option A</label><input id="qA" type="text"></div>
           <div><label>Option B</label><input id="qB" type="text"></div>
@@ -125,43 +125,60 @@
           <div><label>Option D</label><input id="qD" type="text"></div>
         </div>
         <div class="grid2">
-          <div>
-            <label>Correct Option</label>
-            <select id="qAns"><option>A</option><option>B</option><option>C</option><option>D</option></select>
-          </div>
-          <div>
-            <label>Explanation (shown in Mistake Book)</label>
-            <input id="qExp" type="text" placeholder="Short explanation">
-          </div>
+          <div><label>Correct Option</label><select id="qAns"><option>A</option><option>B</option><option>C</option><option>D</option></select></div>
+          <div><label>Explanation</label><input id="qExp" type="text"></div>
         </div>
         <button class="btn emerald" onclick="uploadSingle()">Add Question</button>
       </div>
-
       <div id="qMsg"></div>
+    </div>
+
+    <!-- 3. Student Pro Management -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <h2>3. Student Pro Activation (bKash / Nagad)</h2>
+          <p class="sub" style="margin:0;">Activate or revoke Pro access after confirming payment.</p>
+        </div>
+        <button class="btn ghost sm" onclick="refreshStudents()">Refresh List</button>
+      </div>
+      <div class="grid3" style="margin-top:10px;">
+        <div><label>Student Email</label><input id="proEmail" type="email" placeholder="student@example.com"></div>
+        <div>
+          <label>Duration</label>
+          <select id="proDays">
+            <option value="30">30 Days (৳49)</option>
+            <option value="90">90 Days</option>
+            <option value="180">180 Days (৳199)</option>
+            <option value="365">365 Days</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:8px;">
+          <button class="btn amber" style="margin-top:0;flex:1;" onclick="setProByForm(true)">Activate Pro</button>
+          <button class="btn danger" style="margin-top:0;" onclick="setProByForm(false)">Revoke</button>
+        </div>
+      </div>
+      <div id="proMsg"></div>
+      <div id="studentTable" style="overflow-x:auto;"></div>
     </div>
   </div>
 </main>
 
 <script>
-// Only paste your PUBLIC Supabase Publishable/anon key below (NEVER paste sb_secret / service_role!)
+// Only paste your PUBLIC Supabase eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFwcXFndWVqbGtwc2VpeWJnc2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MDUzMzYsImV4cCI6MjExMzA4MTMzNn0.caiUaxOz-FHlvuNk8Ogwm6yX3bwEXcaIlmYFjoypK7I below (NEVER paste sb_secret / service_role!)
 const SUPABASE_URL = "https://apqqguejlkpseiybgsag.supabase.co";
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFwcXFndWVqbGtwc2VpeWJnc2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MDUzMzYsImV4cCI6MjExMzA4MTMzNn0.caiUaxOz-FHlvuNk8Ogwm6yX3bwEXcaIlmYFjoypK7I";
+const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_OR_ANON_KEY_HERE";
 
 let ADMIN_PASS = "";
 
 function hdrs() {
   const h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
-  if (SUPABASE_KEY && SUPABASE_KEY.startsWith("eyJ")) {
-    h["Authorization"] = "Bearer " + SUPABASE_KEY;
-  }
+  if (SUPABASE_KEY && SUPABASE_KEY.startsWith("eyJ")) h["Authorization"] = "Bearer " + SUPABASE_KEY;
   return h;
 }
-
 async function rpc(fn, body) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-    method: "POST",
-    headers: hdrs(),
-    body: JSON.stringify(body)
+    method: "POST", headers: hdrs(), body: JSON.stringify(body)
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error((data && data.message) || ("HTTP " + res.status));
@@ -172,28 +189,24 @@ async function unlock() {
   const pass = document.getElementById("adminPass").value;
   const msg = document.getElementById("loginMsg");
   if (!SUPABASE_KEY || SUPABASE_KEY.indexOf("PASTE_") === 0) {
-    msg.textContent = "Paste your Supabase Publishable/anon key in admin.html first.";
-    return;
+    msg.textContent = "Paste your Supabase Publishable/anon key in admin.html first."; return;
   }
   if (!pass) { msg.textContent = "Enter your password."; return; }
   msg.textContent = "Checking...";
   try {
     const ok = await rpc("admin_verify", { p_pass: pass });
     if (!ok) { msg.textContent = "Wrong password."; return; }
-    ADMIN_PASS = pass;
-    msg.textContent = "";
+    ADMIN_PASS = pass; msg.textContent = "";
     document.getElementById("loginView").classList.add("hidden");
     document.getElementById("dashView").classList.remove("hidden");
     document.getElementById("logoutBtn").classList.remove("hidden");
     await refreshExams();
-  } catch (e) {
-    msg.textContent = e.message;
-  }
+    await refreshStudents();
+  } catch (e) { msg.textContent = e.message; }
 }
 
 function logout() {
-  ADMIN_PASS = "";
-  document.getElementById("adminPass").value = "";
+  ADMIN_PASS = ""; document.getElementById("adminPass").value = "";
   document.getElementById("dashView").classList.add("hidden");
   document.getElementById("logoutBtn").classList.add("hidden");
   document.getElementById("loginView").classList.remove("hidden");
@@ -202,9 +215,7 @@ function logout() {
 async function refreshExams(selectId) {
   const rows = await rpc("admin_list_exams", { p_pass: ADMIN_PASS });
   const sel = document.getElementById("targetExam");
-  sel.innerHTML = rows.map(r =>
-    `<option value="${r.id}">${esc(r.title)} [${esc(r.category)}] (${r.q_count} Qs)</option>`
-  ).join("");
+  sel.innerHTML = rows.map(r => `<option value="${r.id}">${esc(r.title)} [${esc(r.category)}] (${r.q_count} Qs)</option>`).join("");
   if (selectId) sel.value = selectId;
 }
 
@@ -215,19 +226,17 @@ async function createExam() {
   msg.className = "sub"; msg.textContent = "Creating...";
   try {
     const id = await rpc("admin_create_exam", {
-      p_pass: ADMIN_PASS,
-      p_title: title,
+      p_pass: ADMIN_PASS, p_title: title,
       p_category: document.getElementById("exCat").value,
       p_duration_minutes: parseInt(document.getElementById("exDur").value, 10) || 20,
       p_negative_mark: parseFloat(document.getElementById("exNeg").value) || 0,
-      p_is_published: document.getElementById("exPub").checked
+      p_is_published: document.getElementById("exPub").checked,
+      p_is_premium: document.getElementById("exPro").checked
     });
     msg.className = "ok"; msg.textContent = "Exam created! Ready to add questions below.";
     document.getElementById("exTitle").value = "";
     await refreshExams(id);
-  } catch (e) {
-    msg.className = "err"; msg.textContent = e.message;
-  }
+  } catch (e) { msg.className = "err"; msg.textContent = e.message; }
 }
 
 function setMode(m) {
@@ -246,38 +255,20 @@ async function uploadBulk() {
   const lines = document.getElementById("bulkText").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const items = [];
   for (let i = 0; i < lines.length; i++) {
-    const parts = lines[i].split("|").map(s => s.trim());
-    if (parts.length < 6) {
-      msg.className = "err";
-      msg.textContent = `Line ${i + 1} needs at least 6 parts separated by |`;
-      return;
-    }
-    const ans = parts[5].toUpperCase();
-    if (!["A","B","C","D"].includes(ans)) {
-      msg.className = "err";
-      msg.textContent = `Line ${i + 1}: correct option must be A, B, C, or D.`;
-      return;
-    }
-    items.push({
-      question_text: parts[0],
-      option_a: parts[1],
-      option_b: parts[2],
-      option_c: parts[3],
-      option_d: parts[4],
-      correct_option: ans,
-      explanation: parts.slice(6).join(" | ")
-    });
+    const p = lines[i].split("|").map(s => s.trim());
+    if (p.length < 6) { msg.className = "err"; msg.textContent = `Line ${i+1} needs at least 6 parts separated by |`; return; }
+    const ans = p[5].toUpperCase();
+    if (!["A","B","C","D"].includes(ans)) { msg.className = "err"; msg.textContent = `Line ${i+1}: correct option must be A/B/C/D.`; return; }
+    items.push({ question_text: p[0], option_a: p[1], option_b: p[2], option_c: p[3], option_d: p[4], correct_option: ans, explanation: p.slice(6).join(" | ") });
   }
   if (!items.length) { msg.className = "err"; msg.textContent = "Paste at least one question."; return; }
   msg.className = "sub"; msg.textContent = "Uploading...";
   try {
     const count = await rpc("admin_add_questions", { p_pass: ADMIN_PASS, p_exam_id: examId, p_items: items });
-    msg.className = "ok"; msg.textContent = `Uploaded ${count} question(s) successfully!`;
+    msg.className = "ok"; msg.textContent = `Uploaded ${count} question(s)!`;
     document.getElementById("bulkText").value = "";
     await refreshExams(examId);
-  } catch (e) {
-    msg.className = "err"; msg.textContent = e.message;
-  }
+  } catch (e) { msg.className = "err"; msg.textContent = e.message; }
 }
 
 async function uploadSingle() {
@@ -286,12 +277,9 @@ async function uploadSingle() {
   if (!examId) { msg.className = "err"; msg.textContent = "Create or select an exam first."; return; }
   const item = {
     question_text: document.getElementById("qText").value.trim(),
-    option_a: document.getElementById("qA").value.trim(),
-    option_b: document.getElementById("qB").value.trim(),
-    option_c: document.getElementById("qC").value.trim(),
-    option_d: document.getElementById("qD").value.trim(),
-    correct_option: document.getElementById("qAns").value,
-    explanation: document.getElementById("qExp").value.trim()
+    option_a: document.getElementById("qA").value.trim(), option_b: document.getElementById("qB").value.trim(),
+    option_c: document.getElementById("qC").value.trim(), option_d: document.getElementById("qD").value.trim(),
+    correct_option: document.getElementById("qAns").value, explanation: document.getElementById("qExp").value.trim()
   };
   if (!item.question_text || !item.option_a || !item.option_b || !item.option_c || !item.option_d) {
     msg.className = "err"; msg.textContent = "Fill in question and all 4 options."; return;
@@ -302,14 +290,37 @@ async function uploadSingle() {
     msg.className = "ok"; msg.textContent = "Question added!";
     ["qText","qA","qB","qC","qD","qExp"].forEach(id => document.getElementById(id).value = "");
     await refreshExams(examId);
-  } catch (e) {
-    msg.className = "err"; msg.textContent = e.message;
-  }
+  } catch (e) { msg.className = "err"; msg.textContent = e.message; }
 }
 
-function esc(s) {
-  return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+async function refreshStudents() {
+  const box = document.getElementById("studentTable");
+  try {
+    const rows = await rpc("admin_list_students", { p_pass: ADMIN_PASS });
+    if (!rows.length) { box.innerHTML = `<p class="sub" style="margin-top:10px;">No registered students yet.</p>`; return; }
+    box.innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Plan</th><th>Valid Until</th></tr></thead><tbody>${
+      rows.map(r => {
+        const exp = r.pro_until ? r.pro_until.slice(0,10) : "—";
+        return `<tr><td>${esc(r.full_name)}</td><td>${esc(r.email)}</td><td>${r.is_pro ? '<span class="badge gold">PRO</span>' : '<span class="badge">Free</span>'}</td><td>${esc(exp)}</td></tr>`;
+      }).join("")
+    }</tbody></table>`;
+  } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
+
+async function setProByForm(isPro) {
+  const email = document.getElementById("proEmail").value.trim();
+  const days = parseInt(document.getElementById("proDays").value, 10) || 30;
+  const msg = document.getElementById("proMsg");
+  if (!email) { msg.className = "err"; msg.textContent = "Enter student email."; return; }
+  msg.className = "sub"; msg.textContent = "Updating...";
+  try {
+    const res = await rpc("admin_set_student_pro", { p_pass: ADMIN_PASS, p_email: email, p_is_pro: isPro, p_days: days });
+    msg.className = "ok"; msg.textContent = res;
+    await refreshStudents();
+  } catch (e) { msg.className = "err"; msg.textContent = e.message; }
+}
+
+function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
 </script>
 </body>
 </html>
