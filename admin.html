@@ -743,6 +743,7 @@ async function refreshBank() {
           <td style="display:flex;gap:5px;flex-wrap:wrap;">
             <button class="btn ghost sm" onclick="toggleBankRow(${i},'en')">${r.is_enabled ? 'Disable' : 'Enable'}</button>
             <button class="btn ghost sm" onclick="toggleBankRow(${i},'pro')">${r.is_premium ? 'Make FREE' : 'Make PRO'}</button>
+            <button class="btn danger sm" onclick="deleteBankCategory(${i})">Delete</button>
           </td>
         </tr>
       `).join("")
@@ -761,6 +762,17 @@ async function toggleBankRow(i, mode) {
     await refreshBank();
   } catch (e) { alert("Error: " + e.message); }
 }
+
+async function deleteBankCategory(i) {
+  const r = bankAdminRows[i]; if (!r) return;
+  const note = Number(r.q_count) > 0 ? ` and ALL ${r.q_count} question(s) inside it` : "";
+  if (!confirm(`Delete "${r.category}"${note} from Question Bank?`)) return;
+  try {
+    await rpc("admin_delete_bank_category", { p_pass: ADMIN_PASS, p_category: r.category });
+    await refreshBank();
+  } catch (e) { alert("Error: " + e.message); }
+}
+
 async function quickToggleBank(en, pro) {
   const cat = document.getElementById("bankCat").value;
   try {
