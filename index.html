@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Orchid Exam Prep — Online MCQ &amp; Mistake Book</title>
-<meta name="description" content="Take timed MCQ exams, review your personal Mistake Book, and check live rankings. Powered by Orchid Soft.">
+<title>Orchid Exam Prep — Job Exam Assistant</title>
+<meta name="description" content="Bangladesh job exam preparation assistant: BCS, Bank, Primary, NTRCA model tests, Mistake Book, Bookmarks, and live rankings by Orchid Soft.">
 <link rel="icon" type="image/webp" href="https://almueed01.github.io/orchid-soft/icon.webp">
 <link rel="apple-touch-icon" href="https://almueed01.github.io/orchid-soft/icon.webp">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#5324B8">
-<meta property="og:title" content="Orchid Exam Prep — By Orchid Soft">
-<meta property="og:description" content="Timed MCQ exams, server-side grading, personal Mistake Book, and live Top 20 leaderboard.">
+<meta property="og:title" content="Orchid Exam Prep — Job Exam Assistant">
+<meta property="og:description" content="BCS, Bank, Primary, NTRCA model tests, personal Mistake Book, Bookmarks & live rankings.">
 <meta property="og:image" content="https://almueed01.github.io/orchid-soft/logo.webp">
 <style>
   :root {
@@ -19,6 +19,7 @@
     --navy: #0F172A;
     --emerald: #10B981;
     --danger: #EF4444;
+    --amber: #F59E0B;
     --bg: #F8FAFC;
     --card: #FFFFFF;
     --border: #E2E8F0;
@@ -30,7 +31,7 @@
     background: var(--bg);
     color: var(--navy);
     line-height: 1.5;
-    padding-bottom: 48px;
+    padding-bottom: 52px;
   }
   header {
     background: var(--navy);
@@ -55,29 +56,42 @@
   .hdr-btn {
     background: rgba(255,255,255,0.12);
     border: 1px solid rgba(255,255,255,0.22);
-    color: #fff; padding: 6px 12px; border-radius: 8px;
+    color: #fff; padding: 6px 11px; border-radius: 8px;
     font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none;
   }
-  .hdr-btn:hover { background: rgba(255,255,255,0.22); }
   .hdr-btn.install { background: var(--emerald); border-color: var(--emerald); }
-  main { max-width: 760px; margin: 20px auto; padding: 0 16px; }
+  main { max-width: 780px; margin: 18px auto; padding: 0 16px; }
   .hero-strip {
     background: linear-gradient(135deg, #0F172A 0%, #2D1B69 100%);
-    color: #fff; border-radius: 16px; padding: 20px; margin-bottom: 16px;
+    color: #fff; border-radius: 16px; padding: 20px; margin-bottom: 14px;
     display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
   }
   .hero-strip h1 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
   .hero-strip p { font-size: 13px; color: #CBD5E1; }
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 20px;
-    margin-bottom: 16px;
-    box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+  .nav-tabs {
+    display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px;
   }
-  h2 { font-size: 19px; margin-bottom: 6px; }
-  .sub { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .nav-tab {
+    flex: 1; min-width: 110px;
+    background: #fff; border: 1px solid var(--border); color: var(--navy);
+    padding: 10px 12px; border-radius: 11px; font-size: 13px; font-weight: 700;
+    cursor: pointer; text-align: center; transition: 0.15s; white-space: nowrap;
+  }
+  .nav-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .cats { display: flex; gap: 7px; flex-wrap: wrap; margin: 10px 0 4px; }
+  .cat-pill {
+    border: 1px solid var(--border); background: #fff; color: var(--muted);
+    padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: 0.12s;
+  }
+  .cat-pill:hover { border-color: var(--primary); color: var(--primary); }
+  .cat-pill.active { background: rgba(83,36,184,0.1); border-color: var(--primary); color: var(--primary); }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+  }
+  h2 { font-size: 18px; margin-bottom: 5px; }
+  .sub { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
   label { display: block; font-size: 12.5px; font-weight: 600; margin: 10px 0 5px; color: var(--navy); }
   input[type="text"] {
     width: 100%; padding: 10px 12px; border: 1px solid var(--border);
@@ -86,27 +100,29 @@
   input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(83,36,184,0.12); }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    border: none; border-radius: 10px; padding: 10px 16px;
-    font-size: 13.5px; font-weight: 600; cursor: pointer;
+    border: none; border-radius: 10px; padding: 9px 15px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
     background: var(--primary); color: #fff; transition: 0.15s; text-decoration: none;
   }
   .btn:hover { background: var(--primary-dark); }
   .btn.emerald { background: var(--emerald); }
   .btn.ghost { background: #F1F5F9; color: var(--navy); }
+  .btn.danger { background: #FEE2E2; color: #B91C1C; }
+  .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .exam-item {
     border: 1px solid var(--border); border-radius: 12px; padding: 16px;
     display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; flex-wrap: wrap; margin-bottom: 10px;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 10px; background: #fff;
   }
   .badge {
     display: inline-block; font-size: 11px; font-weight: 700;
     padding: 3px 8px; border-radius: 99px;
-    background: rgba(83,36,184,0.1); color: var(--primary);
-    margin-right: 6px;
+    background: rgba(83,36,184,0.1); color: var(--primary); margin-right: 5px;
   }
   .badge.green { background: rgba(16,185,129,0.12); color: #059669; }
+  .badge.red { background: rgba(239,68,68,0.12); color: #DC2626; }
   .timer-bar {
     background: var(--navy); color: #fff; border-radius: 12px;
     padding: 12px 16px; display: flex; align-items: center;
@@ -116,7 +132,13 @@
   .timer-val { font-size: 18px; font-weight: 700; color: #34D399; font-variant-numeric: tabular-nums; }
   .timer-val.low { color: #FCA5A5; }
   .q-card { border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; background: #fff; }
-  .q-title { font-weight: 600; font-size: 15px; margin-bottom: 10px; }
+  .q-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+  .q-title { font-weight: 600; font-size: 15px; }
+  .bm-btn {
+    border: 1px solid var(--border); background: #fff; color: var(--muted);
+    border-radius: 8px; padding: 4px 8px; font-size: 12px; cursor: pointer; shrink: 0;
+  }
+  .bm-btn.saved { background: #FEF3C7; border-color: #F59E0B; color: #B45309; font-weight: 700; }
   .opt {
     display: flex; align-items: center; gap: 10px;
     border: 1px solid var(--border); border-radius: 10px;
@@ -128,17 +150,22 @@
   .opt-key {
     width: 24px; height: 24px; border-radius: 6px;
     background: #F1F5F9; display: inline-flex; align-items: center;
-    justify-content: center; font-size: 12px; font-weight: 700;
+    justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0;
   }
   .opt.selected .opt-key { background: var(--primary); color: #fff; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
   .stat-box { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
   .stat-num { font-size: 22px; font-weight: 800; }
   .stat-lbl { font-size: 11.5px; color: var(--muted); }
   .mistake {
     border-left: 4px solid var(--danger); background: #FEF2F2;
-    padding: 12px 14px; border-radius: 8px; margin-bottom: 10px; font-size: 13.5px;
+    padding: 12px 14px; border-radius: 10px; margin-bottom: 10px; font-size: 13.5px;
   }
+  .bookmark-item {
+    border-left: 4px solid var(--amber); background: #FFFBEB;
+    padding: 12px 14px; border-radius: 10px; margin-bottom: 10px; font-size: 13.5px;
+  }
+  .weak-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
   th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
   th { font-size: 12px; color: var(--muted); font-weight: 600; }
@@ -162,12 +189,19 @@
 </header>
 
 <main>
+  <!-- Top Nav (hidden during active exam) -->
+  <div id="topNav" class="nav-tabs">
+    <button id="tabExams" class="nav-tab active" onclick="switchTab('exams')">Model Tests</button>
+    <button id="tabMistakes" class="nav-tab" onclick="switchTab('mistakes')">Mistake Book (<span id="mbCount">0</span>)</button>
+    <button id="tabBookmarks" class="nav-tab" onclick="switchTab('bookmarks')">Bookmarks (<span id="bmCount">0</span>)</button>
+  </div>
+
   <!-- Home / Exams List -->
   <div id="homeView">
     <div class="hero-strip">
       <div>
-        <h1>Online MCQ &amp; Mistake Book</h1>
-        <p>Timed model tests, secure server-side grading, instant rankings.</p>
+        <h1>Job Exam Prep Assistant</h1>
+        <p>BCS, Bank, Primary, NTRCA &amp; subject-wise model tests with Mistake Book.</p>
       </div>
       <div class="row">
         <button id="installHeroBtn" class="btn emerald hidden" onclick="installApp()">Install on Phone</button>
@@ -175,13 +209,42 @@
     </div>
 
     <div class="card">
-      <h2>Available Exams</h2>
-      <p class="sub">Enter your name below to join the leaderboard, then pick an exam to start.</p>
-      <label>Your Name (for Leaderboard)</label>
+      <label style="margin-top:0;">Your Name (for Live Leaderboard)</label>
       <input id="studentName" type="text" placeholder="Enter your full name">
+      <label>Filter by Category</label>
+      <div id="catBar" class="cats"></div>
       <div id="homeMsg" class="err"></div>
     </div>
     <div id="examList"><div class="card"><p class="sub" style="margin:0;">Loading exams...</p></div></div>
+  </div>
+
+  <!-- Persistent Mistake Book View -->
+  <div id="mistakesView" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <h2>Saved Mistake Book</h2>
+          <p class="sub" style="margin:0;">All wrong answers from your exams are saved here for revision.</p>
+        </div>
+        <button class="btn danger sm" onclick="clearMistakes()">Clear All</button>
+      </div>
+      <div id="weakTopics" class="weak-bar"></div>
+    </div>
+    <div id="savedMistakeList"></div>
+  </div>
+
+  <!-- Bookmarks View -->
+  <div id="bookmarksView" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <h2>Bookmarked Questions</h2>
+          <p class="sub" style="margin:0;">Questions you saved during exams or from your Mistake Book.</p>
+        </div>
+        <button class="btn danger sm" onclick="clearBookmarks()">Clear All</button>
+      </div>
+    </div>
+    <div id="bookmarkList"></div>
   </div>
 
   <!-- Active Exam View -->
@@ -211,12 +274,15 @@
         <div class="stat-box"><div class="stat-num" id="resCorrect" style="color:var(--emerald);">0</div><div class="stat-lbl">Correct</div></div>
         <div class="stat-box"><div class="stat-num" id="resWrong" style="color:var(--danger);">0</div><div class="stat-lbl">Wrong</div></div>
       </div>
-      <button class="btn" onclick="showHome()">&larr; Back to Exams</button>
+      <div class="row">
+        <button class="btn" onclick="switchTab('exams')">&larr; Back to Exams</button>
+        <button class="btn ghost" onclick="switchTab('mistakes')">Open Saved Mistake Book</button>
+      </div>
     </div>
 
     <div class="card">
-      <h2>Mistake Book</h2>
-      <p class="sub">Review the questions you missed with correct answers &amp; explanations.</p>
+      <h2>Mistakes from This Exam</h2>
+      <p class="sub">Automatically saved to your personal Mistake Book.</p>
       <div id="mistakeBox"></div>
     </div>
 
@@ -235,7 +301,12 @@
 // Only paste your PUBLIC Supabase Publishable/anon key below (NEVER paste sb_secret / service_role!)
 const SUPABASE_URL = "https://apqqguejlkpseiybgsag.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFwcXFndWVqbGtwc2VpeWJnc2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MDUzMzYsImV4cCI6MjExMzA4MTMzNn0.caiUaxOz-FHlvuNk8Ogwm6yX3bwEXcaIlmYFjoypK7I";
+
 const LS_NAME = "orchid_exam_student";
+const LS_MISTAKES = "orchid_exam_mistakes_v1";
+const LS_BOOKMARKS = "orchid_exam_bookmarks_v1";
+
+const CATEGORIES = ["All", "BCS", "Bank", "Primary", "NTRCA", "Bangla", "English", "Math", "GK"];
 
 let deferredPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => {
@@ -258,6 +329,7 @@ if ("serviceWorker" in navigator) {
 
 let state = {
   exams: [],
+  activeCategory: "All",
   activeExam: null,
   questions: [],
   answers: {},
@@ -265,38 +337,93 @@ let state = {
   secondsLeft: 0
 };
 
+function readLS(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) { return fallback; }
+}
+function writeLS(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+
 function hdrs() {
-  const h = {
-    "apikey": SUPABASE_KEY,
-    "Content-Type": "application/json"
-  };
+  const h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
   if (SUPABASE_KEY && SUPABASE_KEY.startsWith("eyJ")) {
     h["Authorization"] = "Bearer " + SUPABASE_KEY;
   }
   return h;
 }
 
-function showView(id) {
-  ["homeView", "examView", "resultView"].forEach(v => {
+function showOnly(id) {
+  ["homeView", "mistakesView", "bookmarksView", "examView", "resultView"].forEach(v => {
     document.getElementById(v).classList.toggle("hidden", v !== id);
   });
+  document.getElementById("topNav").classList.toggle("hidden", id === "examView");
+}
+
+function updateCounts() {
+  document.getElementById("mbCount").textContent = readLS(LS_MISTAKES, []).length;
+  document.getElementById("bmCount").textContent = readLS(LS_BOOKMARKS, []).length;
+}
+
+function switchTab(tab) {
+  stopTimer();
+  ["tabExams", "tabMistakes", "tabBookmarks"].forEach(t => document.getElementById(t).classList.remove("active"));
+  if (tab === "exams") {
+    document.getElementById("tabExams").classList.add("active");
+    showOnly("homeView");
+    renderExams();
+  } else if (tab === "mistakes") {
+    document.getElementById("tabMistakes").classList.add("active");
+    showOnly("mistakesView");
+    renderSavedMistakes();
+  } else {
+    document.getElementById("tabBookmarks").classList.add("active");
+    showOnly("bookmarksView");
+    renderBookmarks();
+  }
+}
+
+function renderCategories() {
+  const extra = Array.from(new Set(state.exams.map(e => e.category).filter(Boolean)));
+  const all = Array.from(new Set([...CATEGORIES, ...extra]));
+  document.getElementById("catBar").innerHTML = all.map(c =>
+    `<button class="cat-pill ${state.activeCategory === c ? 'active' : ''}" onclick="setCategory('${escAttr(c)}')">${esc(c)}</button>`
+  ).join("");
+}
+
+function setCategory(cat) {
+  state.activeCategory = cat;
+  renderCategories();
+  renderExams();
 }
 
 async function loadExams() {
   const box = document.getElementById("examList");
   if (!SUPABASE_KEY || SUPABASE_KEY.indexOf("PASTE_") === 0) {
-    box.innerHTML = `<div class="card"><p class="err" style="margin:0;">App is not connected yet. Please paste your Supabase Publishable/anon key into <code>index.html</code>.</p></div>`;
+    box.innerHTML = `<div class="card"><p class="err" style="margin:0;">App is not connected yet. Paste your Supabase Publishable/anon key into <code>index.html</code>.</p></div>`;
+    renderCategories();
     return;
   }
   const res = await fetch(`${SUPABASE_URL}/rest/v1/exams?is_published=eq.true&order=created_at.desc`, { headers: hdrs() });
   if (!res.ok) throw new Error("Unable to load exams. Please try again later.");
   state.exams = await res.json();
-  if (!state.exams.length) {
-    box.innerHTML = `<div class="card"><p class="sub" style="margin:0;">No published exams available right now.</p></div>`;
+  renderCategories();
+  renderExams();
+}
+
+function renderExams() {
+  const box = document.getElementById("examList");
+  const filtered = state.activeCategory === "All"
+    ? state.exams
+    : state.exams.filter(e => (e.category || "").toLowerCase() === state.activeCategory.toLowerCase());
+  if (!filtered.length) {
+    box.innerHTML = `<div class="card"><p class="sub" style="margin:0;">No exams found in <strong>${esc(state.activeCategory)}</strong> yet.</p></div>`;
     return;
   }
-  box.innerHTML = state.exams.map(e => `
-    <div class="card exam-item">
+  box.innerHTML = filtered.map(e => `
+    <div class="exam-item">
       <div>
         <div style="margin-bottom:5px;">
           <span class="badge">${esc(e.category)}</span>
@@ -313,10 +440,17 @@ async function loadExams() {
   `).join("");
 }
 
-function showHome() {
-  stopTimer();
-  showView("homeView");
-  loadExams().catch(e => document.getElementById("homeMsg").textContent = e.message);
+function toggleBookmark(item) {
+  let list = readLS(LS_BOOKMARKS, []);
+  const idx = list.findIndex(x => x.question_text === item.question_text);
+  if (idx >= 0) list.splice(idx, 1);
+  else list.unshift(item);
+  writeLS(LS_BOOKMARKS, list);
+  updateCounts();
+}
+
+function isBookmarked(qText) {
+  return readLS(LS_BOOKMARKS, []).some(x => x.question_text === qText);
 }
 
 async function startExam(examId) {
@@ -331,14 +465,15 @@ async function startExam(examId) {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/questions?exam_id=eq.${examId}&select=id,question_text,option_a,option_b,option_c,option_d`, { headers: hdrs() });
     if (!res.ok) throw new Error("Failed to load questions.");
     state.questions = await res.json();
+    if (!state.questions.length) { msg.textContent = "This exam has no questions yet."; return; }
     state.activeExam = exam;
     state.answers = {};
     document.getElementById("activeTitle").textContent = exam.title;
-    document.getElementById("activeMeta").textContent = `${state.questions.length} Questions • Negative mark: -${exam.negative_mark}`;
+    document.getElementById("activeMeta").textContent = `${exam.category} • ${state.questions.length} Qs • Negative: -${exam.negative_mark}`;
     renderQuestions();
     state.secondsLeft = (exam.duration_minutes || 5) * 60;
     startTimer();
-    showView("examView");
+    showOnly("examView");
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (e) {
     msg.textContent = e.message;
@@ -349,9 +484,13 @@ function renderQuestions() {
   const box = document.getElementById("questionBox");
   box.innerHTML = state.questions.map((q, idx) => {
     const opts = [["A", q.option_a], ["B", q.option_b], ["C", q.option_c], ["D", q.option_d]];
+    const saved = isBookmarked(q.question_text);
     return `
       <div class="q-card">
-        <div class="q-title">${idx + 1}. ${esc(q.question_text)}</div>
+        <div class="q-head">
+          <div class="q-title">${idx + 1}. ${esc(q.question_text)}</div>
+          <button class="bm-btn ${saved ? 'saved' : ''}" onclick="bmFromExam(${idx})">${saved ? '★ Saved' : '☆ Save'}</button>
+        </div>
         ${opts.map(([k, txt]) => `
           <div class="opt ${state.answers[q.id] === k ? 'selected' : ''}" onclick="pick('${q.id}','${k}')">
             <span class="opt-key">${k}</span>
@@ -361,6 +500,22 @@ function renderQuestions() {
       </div>
     `;
   }).join("");
+}
+
+function bmFromExam(idx) {
+  const q = state.questions[idx];
+  if (!q) return;
+  toggleBookmark({
+    category: state.activeExam ? state.activeExam.category : "General",
+    exam_title: state.activeExam ? state.activeExam.title : "",
+    question_text: q.question_text,
+    option_a: q.option_a,
+    option_b: q.option_b,
+    option_c: q.option_c,
+    option_d: q.option_d,
+    saved_at: new Date().toISOString()
+  });
+  renderQuestions();
 }
 
 function pick(qid, key) {
@@ -380,11 +535,9 @@ function startTimer() {
     }
   }, 1000);
 }
-
 function stopTimer() {
   if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
 }
-
 function updateTimerUI() {
   const m = String(Math.floor(Math.max(0, state.secondsLeft) / 60)).padStart(2, "0");
   const s = String(Math.max(0, state.secondsLeft) % 60).padStart(2, "0");
@@ -392,10 +545,26 @@ function updateTimerUI() {
   el.textContent = `${m}:${s}`;
   el.classList.toggle("low", state.secondsLeft <= 30);
 }
+function cancelExam() { stopTimer(); switchTab("exams"); }
 
-function cancelExam() {
-  stopTimer();
-  showView("homeView");
+function saveMistakesToBook(exam, mistakes) {
+  if (!mistakes || !mistakes.length) return;
+  let book = readLS(LS_MISTAKES, []);
+  mistakes.forEach(m => {
+    if (!book.some(x => x.question_text === m.question_text)) {
+      book.unshift({
+        category: exam.category || "General",
+        exam_title: exam.title || "",
+        question_text: m.question_text,
+        selected: m.selected,
+        correct_option: m.correct_option,
+        explanation: m.explanation || "",
+        saved_at: new Date().toISOString()
+      });
+    }
+  });
+  writeLS(LS_MISTAKES, book.slice(0, 300));
+  updateCounts();
 }
 
 async function submitExam() {
@@ -415,7 +584,8 @@ async function submitExam() {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || "Grading failed");
-    document.getElementById("resSub").textContent = `${state.activeExam.title} • Negative mark: -${data.negative_mark} per wrong answer`;
+    saveMistakesToBook(state.activeExam, data.mistakes);
+    document.getElementById("resSub").textContent = `${state.activeExam.title} • Negative: -${data.negative_mark} / wrong`;
     document.getElementById("resScore").textContent = data.score;
     document.getElementById("resCorrect").textContent = data.correct_count;
     document.getElementById("resWrong").textContent = data.wrong_count;
@@ -426,12 +596,12 @@ async function submitExam() {
       mBox.innerHTML = data.mistakes.map(m => `
         <div class="mistake">
           <strong>${esc(m.question_text)}</strong><br>
-          Your answer: <strong>${esc(m.selected)}</strong> • Correct answer: <strong style="color:#059669;">${esc(m.correct_option)}</strong>
+          Your answer: <strong>${esc(m.selected)}</strong> • Correct: <strong style="color:#059669;">${esc(m.correct_option)}</strong>
           ${m.explanation ? `<div style="margin-top:4px;color:#475569;">${esc(m.explanation)}</div>` : ""}
         </div>
       `).join("");
     }
-    showView("resultView");
+    showOnly("resultView");
     window.scrollTo({ top: 0, behavior: "smooth" });
     await loadLeaderboard(state.activeExam.id);
   } catch (e) {
@@ -441,13 +611,90 @@ async function submitExam() {
   }
 }
 
+function renderSavedMistakes() {
+  const book = readLS(LS_MISTAKES, []);
+  const weakBox = document.getElementById("weakTopics");
+  const listBox = document.getElementById("savedMistakeList");
+  if (!book.length) {
+    weakBox.innerHTML = "";
+    listBox.innerHTML = `<div class="card"><p class="sub" style="margin:0;">Your Mistake Book is empty. Wrong answers from exams will appear here automatically.</p></div>`;
+    return;
+  }
+  const counts = {};
+  book.forEach(m => { const c = m.category || "General"; counts[c] = (counts[c] || 0) + 1; });
+  weakBox.innerHTML = Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([c,n]) =>
+    `<span class="badge red">${esc(c)}: ${n} weak</span>`
+  ).join("");
+  listBox.innerHTML = book.map((m, i) => `
+    <div class="card" style="padding:14px;">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+        <span class="badge">${esc(m.category)}</span>
+        <button class="btn ghost sm" onclick="removeMistake(${i})">Mark Learned ✓</button>
+      </div>
+      <div class="mistake" style="margin:0;">
+        <strong>${esc(m.question_text)}</strong><br>
+        Your answer: <strong>${esc(m.selected)}</strong> • Correct: <strong style="color:#059669;">${esc(m.correct_option)}</strong>
+        ${m.explanation ? `<div style="margin-top:4px;color:#475569;">${esc(m.explanation)}</div>` : ""}
+      </div>
+    </div>
+  `).join("");
+}
+
+function removeMistake(i) {
+  const book = readLS(LS_MISTAKES, []);
+  book.splice(i, 1);
+  writeLS(LS_MISTAKES, book);
+  updateCounts();
+  renderSavedMistakes();
+}
+function clearMistakes() {
+  if (!confirm("Clear all saved mistakes?")) return;
+  writeLS(LS_MISTAKES, []);
+  updateCounts();
+  renderSavedMistakes();
+}
+
+function renderBookmarks() {
+  const list = readLS(LS_BOOKMARKS, []);
+  const box = document.getElementById("bookmarkList");
+  if (!list.length) {
+    box.innerHTML = `<div class="card"><p class="sub" style="margin:0;">No bookmarked questions yet. Tap <strong>☆ Save</strong> during any exam to bookmark important MCQs.</p></div>`;
+    return;
+  }
+  box.innerHTML = list.map((b, i) => `
+    <div class="card" style="padding:14px;">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+        <span class="badge">${esc(b.category)}</span>
+        <button class="btn ghost sm" onclick="removeBookmark(${i})">Remove</button>
+      </div>
+      <div class="bookmark-item" style="margin:0;">
+        <strong>${esc(b.question_text)}</strong>
+        ${b.option_a ? `<div style="margin-top:6px;font-size:12.5px;color:#475569;">A) ${esc(b.option_a)} &nbsp; B) ${esc(b.option_b)} &nbsp; C) ${esc(b.option_c)} &nbsp; D) ${esc(b.option_d)}</div>` : ""}
+      </div>
+    </div>
+  `).join("");
+}
+function removeBookmark(i) {
+  const list = readLS(LS_BOOKMARKS, []);
+  list.splice(i, 1);
+  writeLS(LS_BOOKMARKS, list);
+  updateCounts();
+  renderBookmarks();
+}
+function clearBookmarks() {
+  if (!confirm("Clear all bookmarked questions?")) return;
+  writeLS(LS_BOOKMARKS, []);
+  updateCounts();
+  renderBookmarks();
+}
+
 async function viewBoard(examId, title) {
   document.getElementById("resSub").textContent = title;
   document.getElementById("resScore").textContent = "—";
   document.getElementById("resCorrect").textContent = "—";
   document.getElementById("resWrong").textContent = "—";
   document.getElementById("mistakeBox").innerHTML = `<p class="sub" style="margin:0;">Take the exam to build your personal Mistake Book.</p>`;
-  showView("resultView");
+  showOnly("resultView");
   window.scrollTo({ top: 0, behavior: "smooth" });
   await loadLeaderboard(examId);
 }
@@ -487,6 +734,7 @@ function esc(s) {
 function escAttr(s) { return String(s || "").replace(/'/g, "\'"); }
 
 try { document.getElementById("studentName").value = localStorage.getItem(LS_NAME) || ""; } catch (e) {}
+updateCounts();
 loadExams().catch(e => {
   document.getElementById("examList").innerHTML = `<div class="card"><p class="err" style="margin:0;">${esc(e.message)}</p></div>`;
 });

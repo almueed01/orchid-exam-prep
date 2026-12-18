@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orchid Exam Prep — Private Upload Console</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/webp" href="https://almueed01.github.io/orchid-soft/icon.webp">
+<style>
+  :root {
+    --primary: #5324B8; --primary-dark: #3f1a91; --navy: #0F172A;
+    --emerald: #10B981; --danger: #EF4444; --bg: #F8FAFC;
+    --card: #FFFFFF; --border: #E2E8F0; --muted: #64748B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; background: var(--bg); color: var(--navy); line-height: 1.5; padding-bottom: 48px; }
+  header { background: var(--navy); color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+  .brand { font-weight: 700; font-size: 16px; }
+  .hdr-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; text-decoration: none; }
+  main { max-width: 780px; margin: 22px auto; padding: 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(15,23,42,0.04); }
+  h2 { font-size: 18px; margin-bottom: 6px; }
+  .sub { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  label { display: block; font-size: 12.5px; font-weight: 600; margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 13.5px; font-family: inherit; }
+  textarea { min-height: 150px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  @media (max-width: 600px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  .btn { border: none; border-radius: 10px; padding: 10px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer; background: var(--primary); color: #fff; margin-top: 12px; }
+  .btn:hover { background: var(--primary-dark); }
+  .btn.emerald { background: var(--emerald); }
+  .btn.ghost { background: #F1F5F9; color: var(--navy); }
+  .err { color: #DC2626; font-size: 13px; margin-top: 8px; }
+  .ok { color: #059669; font-size: 13px; margin-top: 8px; font-weight: 600; }
+  .hidden { display: none !important; }
+  pre { background: #F1F5F9; padding: 10px; border-radius: 8px; font-size: 12px; overflow-x: auto; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🔒 Orchid Exam Prep — Upload Console</div>
+  <div style="display:flex;gap:8px;">
+    <a class="hdr-btn" href="./">Student App</a>
+    <button id="logoutBtn" class="hdr-btn hidden" onclick="logout()">Lock</button>
+  </div>
+</header>
+
+<main>
+  <!-- Login View -->
+  <div id="loginView" class="card" style="max-width:440px;margin:40px auto;">
+    <h2>Admin Unlock</h2>
+    <p class="sub">Password is verified inside Supabase (SHA-256). Nobody can upload without it.</p>
+    <label>Admin Password</label>
+    <input id="adminPass" type="password" placeholder="Enter your private admin password" onkeydown="if(event.key==='Enter')unlock()">
+    <div id="loginMsg" class="err"></div>
+    <button class="btn" onclick="unlock()">Unlock Console</button>
+  </div>
+
+  <!-- Admin Dashboard -->
+  <div id="dashView" class="hidden">
+    <!-- 1. Create Exam -->
+    <div class="card">
+      <h2>1. Create New Exam</h2>
+      <p class="sub">Choose a job-prep category so students can filter easily.</p>
+      <label>Exam Title</label>
+      <input id="exTitle" type="text" placeholder="e.g., 47th BCS Preliminary Model Test 01">
+      <div class="grid3">
+        <div>
+          <label>Category</label>
+          <select id="exCat">
+            <option>BCS</option>
+            <option>Bank</option>
+            <option>Primary</option>
+            <option>NTRCA</option>
+            <option>Bangla</option>
+            <option>English</option>
+            <option>Math</option>
+            <option>GK</option>
+          </select>
+        </div>
+        <div>
+          <label>Duration (minutes)</label>
+          <input id="exDur" type="number" value="20" min="1">
+        </div>
+        <div>
+          <label>Negative Mark</label>
+          <input id="exNeg" type="number" value="0.25" step="0.05" min="0">
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:12px;">
+        <input id="exPub" type="checkbox" checked style="width:auto;"> Publish immediately for students
+      </label>
+      <div id="exMsg"></div>
+      <button class="btn" onclick="createExam()">Create Exam</button>
+    </div>
+
+    <!-- 2. Select Exam -->
+    <div class="card">
+      <h2>2. Upload Questions to Exam</h2>
+      <label>Target Exam</label>
+      <select id="targetExam"></select>
+
+      <div style="margin-top:14px;display:flex;gap:8px;">
+        <button id="modeBulkBtn" class="btn" style="margin-top:0;" onclick="setMode('bulk')">Bulk Paste (Fast)</button>
+        <button id="modeSingleBtn" class="btn ghost" style="margin-top:0;" onclick="setMode('single')">Single Question</button>
+      </div>
+
+      <!-- Bulk Mode -->
+      <div id="bulkBox" style="margin-top:12px;">
+        <p class="sub" style="margin-bottom:4px;">One question per line using <strong>|</strong> separator:</p>
+        <pre>Question | Option A | Option B | Option C | Option D | Correct(A/B/C/D) | Explanation (optional)</pre>
+        <textarea id="bulkText" placeholder="Capital of Bangladesh? | Chittagong | Dhaka | Sylhet | Rajshahi | B | Dhaka is the capital."></textarea>
+        <button class="btn emerald" onclick="uploadBulk()">Upload All Questions</button>
+      </div>
+
+      <!-- Single Mode -->
+      <div id="singleBox" class="hidden" style="margin-top:12px;">
+        <label>Question Text</label>
+        <input id="qText" type="text" placeholder="Type the MCQ question">
+        <div class="grid2">
+          <div><label>Option A</label><input id="qA" type="text"></div>
+          <div><label>Option B</label><input id="qB" type="text"></div>
+          <div><label>Option C</label><input id="qC" type="text"></div>
+          <div><label>Option D</label><input id="qD" type="text"></div>
+        </div>
+        <div class="grid2">
+          <div>
+            <label>Correct Option</label>
+            <select id="qAns"><option>A</option><option>B</option><option>C</option><option>D</option></select>
+          </div>
+          <div>
+            <label>Explanation (shown in Mistake Book)</label>
+            <input id="qExp" type="text" placeholder="Short explanation">
+          </div>
+        </div>
+        <button class="btn emerald" onclick="uploadSingle()">Add Question</button>
+      </div>
+
+      <div id="qMsg"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+// Only paste your PUBLIC Supabase Publishable/anon key below (NEVER paste sb_secret / service_role!)
+const SUPABASE_URL = "https://apqqguejlkpseiybgsag.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFwcXFndWVqbGtwc2VpeWJnc2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MDUzMzYsImV4cCI6MjExMzA4MTMzNn0.caiUaxOz-FHlvuNk8Ogwm6yX3bwEXcaIlmYFjoypK7I";
+
+let ADMIN_PASS = "";
+
+function hdrs() {
+  const h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
+  if (SUPABASE_KEY && SUPABASE_KEY.startsWith("eyJ")) {
+    h["Authorization"] = "Bearer " + SUPABASE_KEY;
+  }
+  return h;
+}
+
+async function rpc(fn, body) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: hdrs(),
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error((data && data.message) || ("HTTP " + res.status));
+  return data;
+}
+
+async function unlock() {
+  const pass = document.getElementById("adminPass").value;
+  const msg = document.getElementById("loginMsg");
+  if (!SUPABASE_KEY || SUPABASE_KEY.indexOf("PASTE_") === 0) {
+    msg.textContent = "Paste your Supabase Publishable/anon key in admin.html first.";
+    return;
+  }
+  if (!pass) { msg.textContent = "Enter your password."; return; }
+  msg.textContent = "Checking...";
+  try {
+    const ok = await rpc("admin_verify", { p_pass: pass });
+    if (!ok) { msg.textContent = "Wrong password."; return; }
+    ADMIN_PASS = pass;
+    msg.textContent = "";
+    document.getElementById("loginView").classList.add("hidden");
+    document.getElementById("dashView").classList.remove("hidden");
+    document.getElementById("logoutBtn").classList.remove("hidden");
+    await refreshExams();
+  } catch (e) {
+    msg.textContent = e.message;
+  }
+}
+
+function logout() {
+  ADMIN_PASS = "";
+  document.getElementById("adminPass").value = "";
+  document.getElementById("dashView").classList.add("hidden");
+  document.getElementById("logoutBtn").classList.add("hidden");
+  document.getElementById("loginView").classList.remove("hidden");
+}
+
+async function refreshExams(selectId) {
+  const rows = await rpc("admin_list_exams", { p_pass: ADMIN_PASS });
+  const sel = document.getElementById("targetExam");
+  sel.innerHTML = rows.map(r =>
+    `<option value="${r.id}">${esc(r.title)} [${esc(r.category)}] (${r.q_count} Qs)</option>`
+  ).join("");
+  if (selectId) sel.value = selectId;
+}
+
+async function createExam() {
+  const msg = document.getElementById("exMsg");
+  const title = document.getElementById("exTitle").value.trim();
+  if (!title) { msg.className = "err"; msg.textContent = "Enter exam title."; return; }
+  msg.className = "sub"; msg.textContent = "Creating...";
+  try {
+    const id = await rpc("admin_create_exam", {
+      p_pass: ADMIN_PASS,
+      p_title: title,
+      p_category: document.getElementById("exCat").value,
+      p_duration_minutes: parseInt(document.getElementById("exDur").value, 10) || 20,
+      p_negative_mark: parseFloat(document.getElementById("exNeg").value) || 0,
+      p_is_published: document.getElementById("exPub").checked
+    });
+    msg.className = "ok"; msg.textContent = "Exam created! Ready to add questions below.";
+    document.getElementById("exTitle").value = "";
+    await refreshExams(id);
+  } catch (e) {
+    msg.className = "err"; msg.textContent = e.message;
+  }
+}
+
+function setMode(m) {
+  document.getElementById("bulkBox").classList.toggle("hidden", m !== "bulk");
+  document.getElementById("singleBox").classList.toggle("hidden", m !== "single");
+  document.getElementById("modeBulkBtn").className = m === "bulk" ? "btn" : "btn ghost";
+  document.getElementById("modeSingleBtn").className = m === "single" ? "btn" : "btn ghost";
+  document.getElementById("modeBulkBtn").style.marginTop = "0";
+  document.getElementById("modeSingleBtn").style.marginTop = "0";
+}
+
+async function uploadBulk() {
+  const msg = document.getElementById("qMsg");
+  const examId = document.getElementById("targetExam").value;
+  if (!examId) { msg.className = "err"; msg.textContent = "Create or select an exam first."; return; }
+  const lines = document.getElementById("bulkText").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const items = [];
+  for (let i = 0; i < lines.length; i++) {
+    const parts = lines[i].split("|").map(s => s.trim());
+    if (parts.length < 6) {
+      msg.className = "err";
+      msg.textContent = `Line ${i + 1} needs at least 6 parts separated by |`;
+      return;
+    }
+    const ans = parts[5].toUpperCase();
+    if (!["A","B","C","D"].includes(ans)) {
+      msg.className = "err";
+      msg.textContent = `Line ${i + 1}: correct option must be A, B, C, or D.`;
+      return;
+    }
+    items.push({
+      question_text: parts[0],
+      option_a: parts[1],
+      option_b: parts[2],
+      option_c: parts[3],
+      option_d: parts[4],
+      correct_option: ans,
+      explanation: parts.slice(6).join(" | ")
+    });
+  }
+  if (!items.length) { msg.className = "err"; msg.textContent = "Paste at least one question."; return; }
+  msg.className = "sub"; msg.textContent = "Uploading...";
+  try {
+    const count = await rpc("admin_add_questions", { p_pass: ADMIN_PASS, p_exam_id: examId, p_items: items });
+    msg.className = "ok"; msg.textContent = `Uploaded ${count} question(s) successfully!`;
+    document.getElementById("bulkText").value = "";
+    await refreshExams(examId);
+  } catch (e) {
+    msg.className = "err"; msg.textContent = e.message;
+  }
+}
+
+async function uploadSingle() {
+  const msg = document.getElementById("qMsg");
+  const examId = document.getElementById("targetExam").value;
+  if (!examId) { msg.className = "err"; msg.textContent = "Create or select an exam first."; return; }
+  const item = {
+    question_text: document.getElementById("qText").value.trim(),
+    option_a: document.getElementById("qA").value.trim(),
+    option_b: document.getElementById("qB").value.trim(),
+    option_c: document.getElementById("qC").value.trim(),
+    option_d: document.getElementById("qD").value.trim(),
+    correct_option: document.getElementById("qAns").value,
+    explanation: document.getElementById("qExp").value.trim()
+  };
+  if (!item.question_text || !item.option_a || !item.option_b || !item.option_c || !item.option_d) {
+    msg.className = "err"; msg.textContent = "Fill in question and all 4 options."; return;
+  }
+  msg.className = "sub"; msg.textContent = "Saving...";
+  try {
+    await rpc("admin_add_questions", { p_pass: ADMIN_PASS, p_exam_id: examId, p_items: [item] });
+    msg.className = "ok"; msg.textContent = "Question added!";
+    ["qText","qA","qB","qC","qD","qExp"].forEach(id => document.getElementById(id).value = "");
+    await refreshExams(examId);
+  } catch (e) {
+    msg.className = "err"; msg.textContent = e.message;
+  }
+}
+
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+</script>
+</body>
+</html>
