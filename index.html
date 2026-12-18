@@ -338,6 +338,9 @@
     text-align: center; padding: 26px 18px; border: 2px dashed rgba(245,158,11,0.55);
     border-radius: 14px; background: rgba(245,158,11,0.06);
   }
+
+  .badge.mega { background: linear-gradient(135deg, #5324B8, #EC4899); color: #fff; }
+  .exam-item.mega-card { border-color: rgba(83,36,184,0.45); background: linear-gradient(135deg, rgba(83,36,184,0.03), rgba(236,72,153,0.03)); }
 </style>
 </head>
 <body>
@@ -456,6 +459,7 @@
 
     <div class="desk-tabs">
       <button class="desk-tab active" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
+      <button class="desk-tab" data-tab="mega" onclick="switchTab('mega')">🏆 Weekly Mega</button>
       <button class="desk-tab" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
       <button class="desk-tab" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book (<span id="mbCountD">0</span>)</button>
       <button class="desk-tab" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks (<span id="bmCountD">0</span>)</button>
@@ -484,10 +488,29 @@
     <div id="examList"><div class="card"><p class="sub" style="margin:0;">Loading exams...</p></div></div>
   </div>
 
+  <!-- Weekly Mega Exams View -->
+  <div id="megaView" class="hidden">
+    <div class="desk-tabs">
+      <button class="desk-tab" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
+      <button class="desk-tab active" data-tab="mega" onclick="switchTab('mega')">🏆 Weekly Mega</button>
+      <button class="desk-tab" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
+      <button class="desk-tab" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book</button>
+      <button class="desk-tab" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks</button>
+    </div>
+    <div class="ready-card" style="background:linear-gradient(135deg,#311B7B 0%,#9D174D 100%);">
+      <div class="ready-left">
+        <h1 style="margin:0;">🏆 Weekly Mega Exams</h1>
+        <p style="margin:4px 0 0;">Fresh hand-picked exams where everyone competes together on the same Live Merit Leaderboard.</p>
+      </div>
+    </div>
+    <div id="megaExamList"><div class="card"><p class="sub" style="margin:0;">Loading Weekly Mega exams...</p></div></div>
+  </div>
+
   <!-- Custom Exam Builder View -->
   <div id="customView" class="hidden">
     <div class="desk-tabs">
       <button class="desk-tab" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
+      <button class="desk-tab" data-tab="mega" onclick="switchTab('mega')">🏆 Weekly Mega</button>
       <button class="desk-tab active" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
       <button class="desk-tab" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book</button>
       <button class="desk-tab" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks</button>
@@ -532,6 +555,7 @@
   <div id="mistakesView" class="hidden">
     <div class="desk-tabs">
       <button class="desk-tab" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
+      <button class="desk-tab" data-tab="mega" onclick="switchTab('mega')">🏆 Weekly Mega</button>
       <button class="desk-tab" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
       <button class="desk-tab active" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book</button>
       <button class="desk-tab" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks</button>
@@ -568,6 +592,7 @@
   <div id="bookmarksView" class="hidden">
     <div class="desk-tabs">
       <button class="desk-tab" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
+      <button class="desk-tab" data-tab="mega" onclick="switchTab('mega')">🏆 Weekly Mega</button>
       <button class="desk-tab" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
       <button class="desk-tab" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book</button>
       <button class="desk-tab active" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks</button>
@@ -656,6 +681,7 @@
 <!-- Mobile Bottom Navigation -->
 <nav id="bottomNav" class="bottom-nav">
   <button class="bnav-btn active" data-tab="exams" onclick="switchTab('exams')"><span class="ico">📝</span><span>Tests</span></button>
+  <button class="bnav-btn" data-tab="mega" onclick="switchTab('mega')"><span class="ico">🏆</span><span>Mega</span></button>
   <button class="bnav-btn" data-tab="custom" onclick="switchTab('custom')"><span class="ico">⚡</span><span>Custom</span></button>
   <button class="bnav-btn" data-tab="mistakes" onclick="switchTab('mistakes')"><span class="ico">📕</span><span>Mistakes</span></button>
   <button class="bnav-btn" data-tab="bookmarks" onclick="switchTab('bookmarks')"><span class="ico">⭐</span><span>Saved</span></button>
@@ -985,7 +1011,7 @@ function tryFreeDemo() {
   else { enterDashboard(); }
 }
 function showOnly(id) {
-  ["landingView", "homeView", "customView", "mistakesView", "mistakeQuizView", "bookmarksView", "practiceView", "examView", "resultView"].forEach(v => {
+  ["landingView", "homeView", "megaView", "customView", "mistakesView", "mistakeQuizView", "bookmarksView", "practiceView", "examView", "resultView"].forEach(v => {
     document.getElementById(v).classList.toggle("hidden", v !== id);
   });
   document.getElementById("bottomNav").classList.toggle("hidden", id === "examView" || id === "landingView" || id === "practiceView");
@@ -1003,6 +1029,7 @@ function switchTab(tab) {
   stopTimer();
   document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   if (tab === "exams") { showOnly("homeView"); renderExams(); }
+  else if (tab === "mega") { showOnly("megaView"); renderMegaExams(); }
   else if (tab === "custom") { showOnly("customView"); loadBankSummary(); }
   else if (tab === "mistakes") { showOnly("mistakesView"); renderSavedMistakes(); }
   else { showOnly("bookmarksView"); renderBookmarks(); }
@@ -1066,6 +1093,48 @@ async function loadExams() {
   renderCategories();
   renderExams();
   updateCounts();
+}
+
+
+function isMegaExam(e) {
+  const t = ((e && e.title) || "").toLowerCase();
+  return t.includes("mega") || t.includes("weekly");
+}
+function renderExamCardHTML(e, pro) {
+  const locked = !!e.is_premium && !pro;
+  const mega = isMegaExam(e);
+  const qc = e.q_count != null ? `${e.q_count} Qs • ` : "";
+  return `
+    <div class="exam-item ${e.is_premium ? 'pro-card' : ''} ${mega ? 'mega-card' : ''}">
+      <div>
+        <div>
+          <span class="badge">${esc(e.category)}</span>
+          ${mega ? `<span class="badge mega">🏆 MEGA</span>` : ``}
+          ${e.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
+          <span class="badge red">-${e.negative_mark}</span>
+        </div>
+        <div class="exam-title">${esc(e.title)}</div>
+        <div class="exam-meta">${qc}${e.duration_minutes} min &bull; 👥 ${e.total_attempts || 0} attempted</div>
+      </div>
+      <div class="row">
+        <button class="btn ghost sm" onclick="viewBoard('${e.id}','${escAttr(e.title)}')">Ranking</button>
+        ${locked
+          ? `<button class="btn amber sm" onclick="handleLockedClick()">🔒 Unlock Pro</button>`
+          : `<button class="btn emerald sm" onclick="startPractice('${e.id}')">Practice</button><button class="btn sm" onclick="requestStartExam('${e.id}')">Start Exam</button>`}
+      </div>
+    </div>
+  `;
+}
+function renderMegaExams() {
+  const box = document.getElementById("megaExamList");
+  if (!box) return;
+  const megas = state.exams.filter(isMegaExam);
+  if (!megas.length) {
+    box.innerHTML = `<div class="card"><p class="sub" style="margin:0;">No Weekly Mega exams published yet. Check back soon or try a Model Test!</p></div>`;
+    return;
+  }
+  const pro = isProActive();
+  box.innerHTML = megas.map(e => renderExamCardHTML(e, pro)).join("");
 }
 
 function renderExams() {
