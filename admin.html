@@ -325,6 +325,24 @@ const SUPABASE_URL = "https://apqqguejlkpseiybgsag.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFwcXFndWVqbGtwc2VpeWJnc2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MDUzMzYsImV4cCI6MjExMzA4MTMzNn0.caiUaxOz-FHlvuNk8Ogwm6yX3bwEXcaIlmYFjoypK7I";
 
 let ADMIN_PASS = "";
+const ADM_SS_KEY = "orchid_adm_sess_v1";
+const ADM_TIMEOUT_MS = 2 * 60 * 60 * 1000; // 2 hours
+
+function saveAdminSess(p) {
+  try { sessionStorage.setItem(ADM_SS_KEY, JSON.stringify({ p, exp: Date.now() + ADM_TIMEOUT_MS })); } catch (e) {}
+}
+function clearAdminSess() {
+  try { sessionStorage.removeItem(ADM_SS_KEY); } catch (e) {}
+}
+function loadAdminSess() {
+  try {
+    const raw = sessionStorage.getItem(ADM_SS_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (!obj || !obj.p || !obj.exp || Date.now() > obj.exp) { clearAdminSess(); return null; }
+    return obj.p;
+  } catch (e) { return null; }
+}
 
 function hdrs() {
   const h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
@@ -351,7 +369,7 @@ async function unlock() {
   try {
     const ok = await rpc("admin_verify", { p_pass: pass });
     if (!ok) { msg.textContent = "Wrong password."; return; }
-    ADMIN_PASS = pass; msg.textContent = "";
+    ADMIN_PASS = pass; saveAdminSess(pass); msg.textContent = "";
     document.getElementById("loginView").classList.add("hidden");
     document.getElementById("dashView").classList.remove("hidden");
     document.getElementById("logoutBtn").classList.remove("hidden");
@@ -362,7 +380,7 @@ async function unlock() {
 }
 
 function logout() {
-  ADMIN_PASS = ""; document.getElementById("adminPass").value = "";
+  ADMIN_PASS = ""; clearAdminSess(); document.getElementById("adminPass").value = "";
   document.getElementById("dashView").classList.add("hidden");
   document.getElementById("logoutBtn").classList.add("hidden");
   document.getElementById("loginView").classList.remove("hidden");
@@ -748,6 +766,24 @@ async function uploadBankBulk() {
 }
 
 function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+(async function restoreAdmin() {
+  const saved = loadAdminSess();
+  if (!saved) return;
+  try {
+    const ok = await rpc("admin_verify", { p_pass: saved });
+    if (!ok) { clearAdminSess(); return; }
+    ADMIN_PASS = saved;
+    saveAdminSess(saved);
+    document.getElementById("loginView").classList.add("hidden");
+    document.getElementById("dashView").classList.remove("hidden");
+    document.getElementById("logoutBtn").classList.remove("hidden");
+    await refreshExams();
+    await refreshBank();
+    await refreshStudents();
+  } catch (e) {}
+})();
+
 </script>
 </body>
 </html>
