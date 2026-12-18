@@ -273,6 +273,20 @@
     background: var(--soft); color: var(--text); font-size: 13px; font-weight: 600; outline: none; cursor: pointer;
   }
   .filter-sel:focus { border-color: var(--primary); }
+
+  .cnt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+  @media (max-width: 480px) { .cnt-grid { grid-template-columns: repeat(2, 1fr); } }
+  .cnt-btn {
+    border: 1px solid var(--border); background: var(--soft); color: var(--text);
+    border-radius: 10px; padding: 10px 8px; cursor: pointer; text-align: center; font-weight: 700; font-size: 13.5px;
+  }
+  .cnt-btn span { display: block; font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+  .cnt-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .cnt-btn.active span { color: #DDD6FE; }
+  .ce-summary {
+    background: var(--soft); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; font-size: 13px; font-weight: 600; margin: 10px 0 12px;
+  }
 </style>
 </head>
 <body>
@@ -373,6 +387,7 @@
 
     <div class="desk-tabs">
       <button class="desk-tab active" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
+      <button class="desk-tab" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
       <button class="desk-tab" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book (<span id="mbCountD">0</span>)</button>
       <button class="desk-tab" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks (<span id="bmCountD">0</span>)</button>
     </div>
@@ -400,10 +415,46 @@
     <div id="examList"><div class="card"><p class="sub" style="margin:0;">Loading exams...</p></div></div>
   </div>
 
+  <!-- Custom Exam Builder View -->
+  <div id="customView" class="hidden">
+    <div class="desk-tabs">
+      <button class="desk-tab" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
+      <button class="desk-tab active" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
+      <button class="desk-tab" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book</button>
+      <button class="desk-tab" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks</button>
+    </div>
+    <div class="card">
+      <h2>⚡ Custom Exam Builder</h2>
+      <p class="sub">Pick your subject, question count, and practice with real BCS-standard timing (36 sec / question).</p>
+      <label>Select Subject / Topic</label>
+      <select id="ceCat" class="filter-sel" onchange="updateCustomSummary()"></select>
+
+      <label>Number of Questions</label>
+      <div class="cnt-grid">
+        <button class="cnt-btn active" data-cnt="20" onclick="pickCeCount(20)">20 Qs<span>12 min</span></button>
+        <button class="cnt-btn" data-cnt="50" onclick="pickCeCount(50)">50 Qs<span>30 min</span></button>
+        <button class="cnt-btn" data-cnt="100" onclick="pickCeCount(100)">100 Qs<span>60 min</span></button>
+        <button class="cnt-btn" data-cnt="200" onclick="pickCeCount(200)">200 Qs<span>120 min</span></button>
+      </div>
+
+      <label>Negative Marking</label>
+      <select id="ceNeg" class="filter-sel" onchange="updateCustomSummary()">
+        <option value="0.5">BCS Standard (-0.50 per wrong answer)</option>
+        <option value="0.25">Bank / Primary / NTRCA (-0.25 per wrong answer)</option>
+        <option value="0">No Negative Marking (0.00)</option>
+      </select>
+
+      <div id="ceSummary" class="ce-summary">20 Questions &bull; 12 min &bull; -0.50 negative &bull; Shuffled</div>
+      <div id="ceMsg" class="err"></div>
+      <button class="btn emerald" style="width:100%;padding:12px;font-size:14.5px;" onclick="beginCustomExam()">Start Custom Exam</button>
+    </div>
+  </div>
+
   <!-- Mistake Book View -->
   <div id="mistakesView" class="hidden">
     <div class="desk-tabs">
       <button class="desk-tab" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
+      <button class="desk-tab" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
       <button class="desk-tab active" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book</button>
       <button class="desk-tab" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks</button>
     </div>
@@ -439,6 +490,7 @@
   <div id="bookmarksView" class="hidden">
     <div class="desk-tabs">
       <button class="desk-tab" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
+      <button class="desk-tab" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
       <button class="desk-tab" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book</button>
       <button class="desk-tab active" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks</button>
     </div>
@@ -521,6 +573,7 @@
 <!-- Mobile Bottom Navigation -->
 <nav id="bottomNav" class="bottom-nav">
   <button class="bnav-btn active" data-tab="exams" onclick="switchTab('exams')"><span class="ico">📝</span><span>Tests</span></button>
+  <button class="bnav-btn" data-tab="custom" onclick="switchTab('custom')"><span class="ico">⚡</span><span>Custom</span></button>
   <button class="bnav-btn" data-tab="mistakes" onclick="switchTab('mistakes')"><span class="ico">📕</span><span>Mistakes</span></button>
   <button class="bnav-btn" data-tab="bookmarks" onclick="switchTab('bookmarks')"><span class="ico">⭐</span><span>Saved</span></button>
 </nav>
@@ -750,7 +803,7 @@ function tryFreeDemo() {
   else { enterDashboard(); }
 }
 function showOnly(id) {
-  ["landingView", "homeView", "mistakesView", "mistakeQuizView", "bookmarksView", "practiceView", "examView", "resultView"].forEach(v => {
+  ["landingView", "homeView", "customView", "mistakesView", "mistakeQuizView", "bookmarksView", "practiceView", "examView", "resultView"].forEach(v => {
     document.getElementById(v).classList.toggle("hidden", v !== id);
   });
   document.getElementById("bottomNav").classList.toggle("hidden", id === "examView" || id === "landingView" || id === "practiceView");
@@ -768,6 +821,7 @@ function switchTab(tab) {
   stopTimer();
   document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   if (tab === "exams") { showOnly("homeView"); renderExams(); }
+  else if (tab === "custom") { showOnly("customView"); loadBankSummary(); }
   else if (tab === "mistakes") { showOnly("mistakesView"); renderSavedMistakes(); }
   else { showOnly("bookmarksView"); renderBookmarks(); }
 }
@@ -901,6 +955,84 @@ function confirmStartExam() {
 }
 
 
+
+let bankRows = [];
+let ceCount = 20;
+
+async function loadBankSummary() {
+  const sel = document.getElementById("ceCat");
+  const msg = document.getElementById("ceMsg");
+  if (!sel) return;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_bank_summary`, {
+      method: "POST", headers: hdrs(), body: "{}"
+    });
+    if (!res.ok) throw new Error("Could not load question bank.");
+    bankRows = await res.json();
+    const enabled = bankRows.filter(r => r.is_enabled && Number(r.q_count) > 0);
+    if (!enabled.length) {
+      sel.innerHTML = `<option value="">No subjects enabled by admin yet</option>`;
+      msg.textContent = "Admin has not enabled any Question Bank subjects yet. Try Model Tests meanwhile!";
+      return;
+    }
+    msg.textContent = "";
+    const totalQ = enabled.reduce((s, r) => s + Number(r.q_count || 0), 0);
+    sel.innerHTML = `<option value="All">All Enabled Subjects (${totalQ} Qs available)</option>`
+      + enabled.map(r => `<option value="${escAttr(r.category)}">${esc(r.category)} (${r.q_count} Qs)${r.is_premium ? ' ★ PRO' : ' — FREE'}</option>`).join("");
+    updateCustomSummary();
+  } catch (e) { msg.textContent = e.message; }
+}
+
+function pickCeCount(n) {
+  ceCount = n;
+  document.querySelectorAll(".cnt-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.cnt) === n));
+  updateCustomSummary();
+}
+
+function updateCustomSummary() {
+  const mins = Math.max(1, Math.round((ceCount * 36) / 60));
+  const neg = Number(document.getElementById("ceNeg").value || 0.5).toFixed(2);
+  document.getElementById("ceSummary").textContent = `${ceCount} Questions • ${mins} min (BCS Timer) • -${neg} negative • Shuffled`;
+}
+
+async function beginCustomExam() {
+  const cat = document.getElementById("ceCat").value;
+  const neg = Number(document.getElementById("ceNeg").value || 0.5);
+  const msg = document.getElementById("ceMsg");
+  if (!cat) { msg.textContent = "No subject is available yet."; return; }
+  msg.textContent = "Building shuffled exam...";
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/start_custom_exam`, {
+      method: "POST", headers: hdrs(),
+      body: JSON.stringify({ p_category: cat, p_count: ceCount })
+    });
+    const rows = await res.json();
+    if (!res.ok) {
+      if (rows && rows.message && rows.message.toLowerCase().includes("pro")) {
+        msg.textContent = ""; handleLockedClick(); return;
+      }
+      throw new Error((rows && rows.message) || "Failed to start custom exam.");
+    }
+    if (!Array.isArray(rows) || !rows.length) {
+      msg.textContent = "No questions unlocked for this selection (Pro may be required)."; return;
+    }
+    msg.textContent = "";
+    const mins = Math.max(1, Math.round((rows.length * 36) / 60));
+    state.isCustomExam = true;
+    state.customNeg = neg;
+    state.activeExam = { id: "custom", title: `Custom Exam: ${cat}`, category: cat, duration_minutes: mins, negative_mark: neg };
+    state.questions = rows;
+    state.answers = {};
+    document.getElementById("activeTitle").textContent = state.activeExam.title;
+    document.getElementById("activeMeta").textContent = `${rows.length} Qs • ${mins} min • Shuffled • -${neg}`;
+    renderQuestions();
+    state.secondsLeft = mins * 60;
+    startTimer();
+    showOnly("examView");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (e) { msg.textContent = e.message; }
+}
+
 function shuffleArray(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -923,6 +1055,7 @@ async function startExam(examId, studentName) {
       if (exam.is_premium && !isProActive()) { handleLockedClick(); return; }
       msg.textContent = "This exam has no questions yet."; return;
     }
+    state.isCustomExam = false;
     state.activeExam = exam;
     state.answers = {};
     state.activeStudentName = studentName;
@@ -1121,10 +1254,15 @@ async function submitExam() {
   btn.disabled = true; btn.textContent = "Grading..."; msg.textContent = "";
   try {
     const nm = state.activeStudentName || (function(){try{return localStorage.getItem(LS_NAME)||"Student"}catch(e){return "Student"}})();
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_exam`, {
-      method: "POST", headers: hdrs(),
-      body: JSON.stringify({ p_exam_id: state.activeExam.id, p_student_name: nm, p_answers: state.answers })
-    });
+    const res = state.isCustomExam
+      ? await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_custom_exam`, {
+          method: "POST", headers: hdrs(),
+          body: JSON.stringify({ p_answers: state.answers, p_negative_mark: state.customNeg })
+        })
+      : await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_exam`, {
+          method: "POST", headers: hdrs(),
+          body: JSON.stringify({ p_exam_id: state.activeExam.id, p_student_name: nm, p_answers: state.answers })
+        });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || "Grading failed");
     bumpStreak();
@@ -1145,7 +1283,8 @@ async function submitExam() {
       : data.mistakes.map(m => `<div class="mistake"><strong>${esc(m.question_text)}</strong><br>Yours: <strong>${esc(m.selected)}</strong> • Correct: <strong style="color:#059669;">${esc(m.correct_option)}</strong>${m.explanation ? `<div style="margin-top:4px;opacity:0.85;">${esc(m.explanation)}</div>` : ""}</div>`).join("");
     showOnly("resultView");
     window.scrollTo({ top: 0, behavior: "smooth" });
-    await loadLeaderboard(state.activeExam.id);
+    if (!state.isCustomExam) await loadLeaderboard(state.activeExam.id);
+    else document.getElementById('leaderBox').innerHTML = `<p class='sub' style='margin:0;'>Custom exams are personal practice—take a Model Test to join the Live Leaderboard!</p>`;
   } catch (e) { msg.textContent = e.message; }
   finally { btn.disabled = false; btn.textContent = "Submit Exam"; }
 }

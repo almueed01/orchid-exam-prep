@@ -103,6 +103,7 @@
     <div class="adm-tabs">
       <button class="adm-tab active" data-atab="sets" onclick="switchAdminTab('sets')">📋 Exam Sets</button>
       <button class="adm-tab" data-atab="build" onclick="switchAdminTab('build')">➕ Create &amp; Upload</button>
+      <button class="adm-tab" data-atab="bank" onclick="switchAdminTab('bank')">🏦 Question Bank</button>
       <button class="adm-tab" data-atab="pro" onclick="switchAdminTab('pro')">💎 Pro Users</button>
     </div>
 
@@ -225,6 +226,68 @@
 
     </div>
 
+    <!-- Question Bank Manager (Custom Exam Pool + Permissions) -->
+    <div class="card hidden" id="sec-bank">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin-bottom:2px;">Question Bank Manager</h2>
+          <p class="sub" style="margin:0;">Upload questions for Custom Exams (20 / 50 / 100 / 200 Qs) and control which subjects are enabled or Pro-only.</p>
+        </div>
+        <button class="btn ghost sm" onclick="refreshBank()">↻ Refresh</button>
+      </div>
+
+      <div id="bankTable" style="overflow-x:auto;margin-top:8px;"></div>
+
+      <div style="margin-top:18px;border-top:1px solid var(--border);padding-top:14px;">
+        <h2 style="font-size:16px;">Add Questions to Bank</h2>
+        <div class="grid2">
+          <div>
+            <label>Category / Sub-topic</label>
+            <select id="bankCat">
+              <optgroup label="Full Job Exams">
+                <option value="BCS">BCS</option><option value="Bank">Bank</option>
+                <option value="Primary">Primary</option><option value="NTRCA">NTRCA</option>
+              </optgroup>
+              <optgroup label="Bangla">
+                <option value="Bangla">Bangla (General)</option>
+                <option value="Bangla - Literature">Bangla - Literature</option>
+                <option value="Bangla - Grammar">Bangla - Grammar</option>
+                <option value="Bangla - Vocabulary">Bangla - Vocabulary</option>
+              </optgroup>
+              <optgroup label="English">
+                <option value="English">English (General)</option>
+                <option value="English - Literature">English - Literature</option>
+                <option value="English - Grammar">English - Grammar</option>
+                <option value="English - Vocabulary">English - Vocabulary</option>
+              </optgroup>
+              <optgroup label="General Knowledge (GK)">
+                <option value="GK">GK (General)</option>
+                <option value="GK - Bangladesh">GK - Bangladesh</option>
+                <option value="GK - International">GK - International</option>
+                <option value="GK - Current Affairs">GK - Current Affairs</option>
+                <option value="GK - Science & IT">GK - Science &amp; IT</option>
+              </optgroup>
+              <optgroup label="Math &amp; Reasoning">
+                <option value="Math">Math (General)</option>
+                <option value="Math - Arithmetic">Math - Arithmetic</option>
+                <option value="Math - Algebra">Math - Algebra</option>
+                <option value="Math - Geometry">Math - Geometry</option>
+                <option value="Math - Mental Ability">Math - Mental Ability</option>
+              </optgroup>
+            </select>
+          </div>
+          <div style="display:flex;align-items:flex-end;gap:8px;">
+            <button class="btn ghost sm" style="margin-bottom:4px;" onclick="quickToggleBank(true,false)">Enable as FREE</button>
+            <button class="btn amber sm" style="margin-bottom:4px;" onclick="quickToggleBank(true,true)">Enable as PRO</button>
+          </div>
+        </div>
+        <p class="sub" style="margin:8px 0 4px;">Bulk paste (one per line): <strong>Question | A | B | C | D | Correct | Explanation</strong></p>
+        <textarea id="bankBulk" placeholder="Capital of Bangladesh? | Chittagong | Dhaka | Sylhet | Rajshahi | B | Dhaka is the capital."></textarea>
+        <div id="bankMsg"></div>
+        <button class="btn emerald" onclick="uploadBankBulk()">Upload to Question Bank</button>
+      </div>
+    </div>
+
     <!-- Student Pro Management -->
     <div class="card hidden" id="sec-pro">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -293,6 +356,7 @@ async function unlock() {
     document.getElementById("dashView").classList.remove("hidden");
     document.getElementById("logoutBtn").classList.remove("hidden");
     await refreshExams();
+    await refreshBank();
     await refreshStudents();
   } catch (e) { msg.textContent = e.message; }
 }
@@ -310,7 +374,7 @@ const ADM_CATS = ["All", "BCS", "Bank", "Primary", "NTRCA", "Bangla", "English",
 
 function switchAdminTab(tab) {
   document.querySelectorAll("[data-atab]").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
-  ["sets", "build", "pro"].forEach(id => {
+  ["sets", "build", "bank", "pro"].forEach(id => {
     const el = document.getElementById("sec-" + id);
     if (el) el.classList.toggle("hidden", id !== tab);
   });
@@ -611,6 +675,77 @@ async function deleteSelectedExam() {
   } catch (e) { alert("Error: " + e.message); }
 }
 function escAttr(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+
+let bankAdminRows = [];
+async function refreshBank() {
+  const box = document.getElementById("bankTable");
+  if (!box) return;
+  try {
+    bankAdminRows = await rpc("get_bank_summary", {});
+    if (!bankAdminRows.length) {
+      box.innerHTML = `<p class="sub">No Question Bank entries yet. Upload questions below to get started!</p>`; return;
+    }
+    box.innerHTML = `<table><thead><tr><th>Category</th><th>Qs</th><th>Status</th><th>Access</th><th>Actions</th></tr></thead><tbody>${
+      bankAdminRows.map((r, i) => `
+        <tr>
+          <td><strong>${esc(r.category)}</strong></td>
+          <td>${r.q_count}</td>
+          <td>${r.is_enabled ? '<span class="badge pub">ON</span>' : '<span class="badge">OFF</span>'}</td>
+          <td>${r.is_premium ? '<span class="badge gold">PRO</span>' : '<span class="badge pub">FREE</span>'}</td>
+          <td style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn ghost sm" onclick="toggleBankRow(${i},'en')">${r.is_enabled ? 'Disable' : 'Enable'}</button>
+            <button class="btn ghost sm" onclick="toggleBankRow(${i},'pro')">${r.is_premium ? 'Make FREE' : 'Make PRO'}</button>
+          </td>
+        </tr>
+      `).join("")
+    }</tbody></table>`;
+  } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+async function toggleBankRow(i, mode) {
+  const r = bankAdminRows[i]; if (!r) return;
+  try {
+    await rpc("admin_set_bank_setting", {
+      p_pass: ADMIN_PASS, p_category: r.category,
+      p_is_enabled: mode === "en" ? !r.is_enabled : r.is_enabled,
+      p_is_premium: mode === "pro" ? !r.is_premium : r.is_premium,
+      p_negative_mark: r.negative_mark || 0.5
+    });
+    await refreshBank();
+  } catch (e) { alert("Error: " + e.message); }
+}
+async function quickToggleBank(en, pro) {
+  const cat = document.getElementById("bankCat").value;
+  try {
+    await rpc("admin_set_bank_setting", {
+      p_pass: ADMIN_PASS, p_category: cat, p_is_enabled: en, p_is_premium: pro, p_negative_mark: 0.5
+    });
+    await refreshBank();
+    const msg = document.getElementById("bankMsg");
+    msg.className = "ok"; msg.textContent = `${cat} set to ${en?'ON':'OFF'} (${pro?'PRO':'FREE'}).`;
+  } catch (e) { alert("Error: " + e.message); }
+}
+async function uploadBankBulk() {
+  const msg = document.getElementById("bankMsg");
+  const cat = document.getElementById("bankCat").value;
+  const lines = document.getElementById("bankBulk").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const items = [];
+  for (let i = 0; i < lines.length; i++) {
+    const p = lines[i].split("|").map(s => s.trim());
+    if (p.length < 6) { msg.className = "err"; msg.textContent = `Line ${i+1} needs at least 6 parts separated by |`; return; }
+    const ans = p[5].toUpperCase();
+    if (!["A","B","C","D"].includes(ans)) { msg.className = "err"; msg.textContent = `Line ${i+1}: correct must be A/B/C/D.`; return; }
+    items.push({ question_text: p[0], option_a: p[1], option_b: p[2], option_c: p[3], option_d: p[4], correct_option: ans, explanation: p.slice(6).join(" | ") });
+  }
+  if (!items.length) { msg.className = "err"; msg.textContent = "Paste at least one question."; return; }
+  msg.className = "sub"; msg.textContent = "Uploading to Question Bank...";
+  try {
+    const cnt = await rpc("admin_add_bank_questions", { p_pass: ADMIN_PASS, p_category: cat, p_items: items });
+    msg.className = "ok"; msg.textContent = `Added ${cnt} question(s) to ${cat}!`;
+    document.getElementById("bankBulk").value = "";
+    await refreshBank();
+  } catch (e) { msg.className = "err"; msg.textContent = e.message; }
+}
 
 function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
 </script>
