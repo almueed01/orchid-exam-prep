@@ -844,6 +844,15 @@ function confirmStartExam() {
   if (state.pendingExamId) startExam(state.pendingExamId, nm);
 }
 
+
+function shuffleArray(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
 async function startExam(examId, studentName) {
   const msg = document.getElementById("homeMsg");
   msg.textContent = "";
@@ -852,7 +861,8 @@ async function startExam(examId, studentName) {
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/questions?exam_id=eq.${examId}&select=id,question_text,option_a,option_b,option_c,option_d`, { headers: hdrs() });
     if (!res.ok) throw new Error("Failed to load questions.");
-    state.questions = await res.json();
+    const loadedQs = await res.json();
+    state.questions = shuffleArray(loadedQs);
     if (!state.questions.length) {
       if (exam.is_premium && !isProActive()) { handleLockedClick(); return; }
       msg.textContent = "This exam has no questions yet."; return;
@@ -861,7 +871,7 @@ async function startExam(examId, studentName) {
     state.answers = {};
     state.activeStudentName = studentName;
     document.getElementById("activeTitle").textContent = exam.title;
-    document.getElementById("activeMeta").textContent = `${exam.category} • ${state.questions.length} Qs • -${exam.negative_mark}`;
+    document.getElementById("activeMeta").textContent = `${exam.category} • ${state.questions.length} Qs • Shuffled • -${exam.negative_mark}`;
     renderQuestions();
     state.secondsLeft = (exam.duration_minutes || 5) * 60;
     startTimer();
