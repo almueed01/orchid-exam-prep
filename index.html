@@ -431,6 +431,21 @@
     <div id="bookmarkList"></div>
   </div>
 
+  <!-- Practice / Study Mode View -->
+  <div id="practiceView" class="hidden">
+    <div class="timer-bar">
+      <div>
+        <div id="pracTitle" style="font-weight:700;font-size:15px;">Practice Mode</div>
+        <div id="pracMeta" style="font-size:11.5px;color:#cbd5e1;">Tap any option for instant answer &amp; explanation</div>
+      </div>
+      <button class="hdr-btn" onclick="switchTab('exams')">Exit</button>
+    </div>
+    <div id="pracBox"></div>
+    <div class="card" style="text-align:center;">
+      <button class="btn" onclick="switchTab('exams')">&larr; Back to Model Tests</button>
+    </div>
+  </div>
+
   <!-- Active Exam View -->
   <div id="examView" class="hidden">
     <div class="timer-bar">
@@ -712,10 +727,10 @@ function tryFreeDemo() {
   else { enterDashboard(); }
 }
 function showOnly(id) {
-  ["landingView", "homeView", "mistakesView", "mistakeQuizView", "bookmarksView", "examView", "resultView"].forEach(v => {
+  ["landingView", "homeView", "mistakesView", "mistakeQuizView", "bookmarksView", "practiceView", "examView", "resultView"].forEach(v => {
     document.getElementById(v).classList.toggle("hidden", v !== id);
   });
-  document.getElementById("bottomNav").classList.toggle("hidden", id === "examView" || id === "landingView");
+  document.getElementById("bottomNav").classList.toggle("hidden", id === "examView" || id === "landingView" || id === "practiceView");
 }
 
 function updateCounts() {
@@ -802,7 +817,7 @@ function renderExams() {
           <button class="btn ghost sm" onclick="viewBoard('${e.id}','${escAttr(e.title)}')">Ranking</button>
           ${locked
             ? `<button class="btn amber sm" onclick="handleLockedClick()">🔒 Unlock Pro</button>`
-            : `<button class="btn sm" onclick="requestStartExam('${e.id}')">Start Exam</button>`}
+            : `<button class="btn emerald sm" onclick="startPractice('${e.id}')">Practice</button><button class="btn sm" onclick="requestStartExam('${e.id}')">Start Exam</button>`}
         </div>
       </div>
     `;
@@ -885,6 +900,89 @@ async function bmFromExam(idx) {
   }
   updateCounts();
   renderQuestions();
+}
+
+
+async function startPractice(examId) {
+  const msg = document.getElementById("homeMsg");
+  msg.textContent = "";
+  const exam = state.exams.find(x => x.id === examId);
+  if (!exam) return;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/questions?exam_id=eq.${examId}&select=id,question_text,option_a,option_b,option_c,option_d`, { headers: hdrs() });
+    if (!res.ok) throw new Error("Failed to load questions.");
+    const qs = await res.json();
+    if (!qs.length) {
+      if (exam.is_premium && !isProActive()) { handleLockedClick(); return; }
+      msg.textContent = "This exam has no questions yet."; return;
+    }
+    state.activeExam = exam;
+    state.questions = qs;
+    document.getElementById("pracTitle").textContent = "Practice: " + exam.title;
+    document.getElementById("pracMeta").textContent = `${exam.category} • ${qs.length} Qs • Untimed study mode`;
+    renderPractice();
+    bumpStreak();
+    showOnly("practiceView");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (e) { msg.textContent = e.message; }
+}
+
+function renderPractice() {
+  document.getElementById("pracBox").innerHTML = state.questions.map((q, idx) => {
+    const opts = [["A", q.option_a], ["B", q.option_b], ["C", q.option_c], ["D", q.option_d]];
+    const saved = isBookmarked(q.question_text);
+    return `
+      <div class="q-card" id="pcard-${q.id}">
+        <div class="q-head">
+          <div class="q-title">${idx + 1}. ${esc(q.question_text)}</div>
+          <button class="bm-btn ${saved ? 'saved' : ''}" id="pbm-${idx}" onclick="bmFromPractice(${idx})">${saved ? '★ Saved' : '☆ Save'}</button>
+        </div>
+        ${opts.map(([k, txt]) => `
+          <div class="opt" id="popt-${q.id}-${k}" onclick="checkPrac('${q.id}','${k}')">
+            <span class="opt-key">${k}</span><span>${esc(txt)}</span>
+          </div>
+        `).join("")}
+        <div id="pexp-${q.id}" style="margin-top:6px;font-size:13px;"></div>
+      </div>
+    `;
+  }).join("");
+}
+
+async function bmFromPractice(idx) {
+  await bmFromExam(idx);
+  const btn = document.getElementById("pbm-" + idx);
+  if (btn && state.questions[idx]) {
+    const saved = isBookmarked(state.questions[idx].question_text);
+    btn.className = "bm-btn" + (saved ? " saved" : "");
+    btn.textContent = saved ? "★ Saved" : "☆ Save";
+  }
+}
+
+async function checkPrac(qid, picked) {
+  const exp = document.getElementById("pexp-" + qid);
+  exp.innerHTML = `<span class="sub">Checking...</span>`;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/check_single_answer`, {
+      method: "POST",
+      headers: hdrs(),
+      body: JSON.stringify({ p_question_id: qid, p_selected: picked })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error((data && data.message) || "Failed to check answer");
+    ["A","B","C","D"].forEach(k => {
+      const el = document.getElementById(`popt-${qid}-${k}`);
+      if (!el) return;
+      el.classList.remove("selected", "right", "wrong");
+      if (k === data.correct_option) el.classList.add("right");
+      else if (k === picked && !data.is_correct) el.classList.add("wrong");
+    });
+    exp.innerHTML = (data.is_correct
+      ? `<div class="ok" style="margin-top:2px;">✓ Correct!</div>`
+      : `<div class="err" style="margin-top:2px;">✗ Wrong — Correct answer is <strong>${esc(data.correct_option)}</strong>.</div>`)
+      + (data.explanation ? `<div style="margin-top:4px;opacity:0.88;">${esc(data.explanation)}</div>` : "");
+  } catch (e) {
+    exp.innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  }
 }
 
 function renderQuestions() {
