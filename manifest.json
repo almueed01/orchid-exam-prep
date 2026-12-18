@@ -1,0 +1,21 @@
+{
+  "name": "Orchid Exam Prep",
+  "short_name": "Exam Prep",
+  "description": "Timed MCQ exams, Mistake Book, and live leaderboard by Orchid Soft.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#5324B8",
+  "icons": [
+    {
+      "src": "https://almueed01.github.io/orchid-soft/icon.webp",
+      "sizes": "192x192",
+      "type": "image/webp"
+    },
+    {
+      "src": "https://almueed01.github.io/orchid-soft/icon.webp",
+      "sizes": "512x512",
+      "type": "image/webp"
+    }
+  ]
+}

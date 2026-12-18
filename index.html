@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orchid Exam Prep — Online MCQ &amp; Mistake Book</title>
+<meta name="description" content="Take timed MCQ exams, review your personal Mistake Book, and check live rankings. Powered by Orchid Soft.">
+<link rel="icon" type="image/webp" href="https://almueed01.github.io/orchid-soft/icon.webp">
+<link rel="apple-touch-icon" href="https://almueed01.github.io/orchid-soft/icon.webp">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#5324B8">
+<meta property="og:title" content="Orchid Exam Prep — By Orchid Soft">
+<meta property="og:description" content="Timed MCQ exams, server-side grading, personal Mistake Book, and live Top 20 leaderboard.">
+<meta property="og:image" content="https://almueed01.github.io/orchid-soft/logo.webp">
+<style>
+  :root {
+    --primary: #5324B8;
+    --primary-dark: #3f1a91;
+    --navy: #0F172A;
+    --emerald: #10B981;
+    --danger: #EF4444;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --muted: #64748B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--navy);
+    line-height: 1.5;
+    padding-bottom: 48px;
+  }
+  header {
+    background: var(--navy);
+    color: #fff;
+    padding: 13px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 2px 10px rgba(15,23,42,0.18);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16.5px; color: #fff; text-decoration: none; }
+  .brand-dot {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--primary), var(--emerald));
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800;
+  }
+  .hdr-actions { display: flex; gap: 8px; align-items: center; }
+  .hdr-btn {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: #fff; padding: 6px 12px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none;
+  }
+  .hdr-btn:hover { background: rgba(255,255,255,0.22); }
+  .hdr-btn.install { background: var(--emerald); border-color: var(--emerald); }
+  main { max-width: 760px; margin: 20px auto; padding: 0 16px; }
+  .hero-strip {
+    background: linear-gradient(135deg, #0F172A 0%, #2D1B69 100%);
+    color: #fff; border-radius: 16px; padding: 20px; margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .hero-strip h1 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+  .hero-strip p { font-size: 13px; color: #CBD5E1; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+  }
+  h2 { font-size: 19px; margin-bottom: 6px; }
+  .sub { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  label { display: block; font-size: 12.5px; font-weight: 600; margin: 10px 0 5px; color: var(--navy); }
+  input[type="text"] {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 10px; font-size: 14px; outline: none;
+  }
+  input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(83,36,184,0.12); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: none; border-radius: 10px; padding: 10px 16px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer;
+    background: var(--primary); color: #fff; transition: 0.15s; text-decoration: none;
+  }
+  .btn:hover { background: var(--primary-dark); }
+  .btn.emerald { background: var(--emerald); }
+  .btn.ghost { background: #F1F5F9; color: var(--navy); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .exam-item {
+    border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 99px;
+    background: rgba(83,36,184,0.1); color: var(--primary);
+    margin-right: 6px;
+  }
+  .badge.green { background: rgba(16,185,129,0.12); color: #059669; }
+  .timer-bar {
+    background: var(--navy); color: #fff; border-radius: 12px;
+    padding: 12px 16px; display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 14px;
+    position: sticky; top: 62px; z-index: 10;
+  }
+  .timer-val { font-size: 18px; font-weight: 700; color: #34D399; font-variant-numeric: tabular-nums; }
+  .timer-val.low { color: #FCA5A5; }
+  .q-card { border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; background: #fff; }
+  .q-title { font-weight: 600; font-size: 15px; margin-bottom: 10px; }
+  .opt {
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
+    font-size: 14px; transition: 0.12s;
+  }
+  .opt:hover { border-color: var(--primary); background: #F5F3FF; }
+  .opt.selected { border-color: var(--primary); background: rgba(83,36,184,0.08); font-weight: 600; }
+  .opt-key {
+    width: 24px; height: 24px; border-radius: 6px;
+    background: #F1F5F9; display: inline-flex; align-items: center;
+    justify-content: center; font-size: 12px; font-weight: 700;
+  }
+  .opt.selected .opt-key { background: var(--primary); color: #fff; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .stat-box { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 800; }
+  .stat-lbl { font-size: 11.5px; color: var(--muted); }
+  .mistake {
+    border-left: 4px solid var(--danger); background: #FEF2F2;
+    padding: 12px 14px; border-radius: 8px; margin-bottom: 10px; font-size: 13.5px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .err { color: #DC2626; font-size: 13px; margin-top: 8px; }
+  .ok { color: #059669; font-size: 13px; margin-top: 8px; }
+  .hidden { display: none !important; }
+  footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 28px; }
+  footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="./">
+    <span class="brand-dot">O</span>
+    <span>Orchid Exam Prep</span>
+  </a>
+  <div class="hdr-actions">
+    <button id="installBtn" class="hdr-btn install hidden" onclick="installApp()">Install App</button>
+    <a class="hdr-btn" href="https://almueed01.github.io/orchid-soft/" target="_blank">Orchid Soft</a>
+  </div>
+</header>
+
+<main>
+  <!-- Home / Exams List -->
+  <div id="homeView">
+    <div class="hero-strip">
+      <div>
+        <h1>Online MCQ &amp; Mistake Book</h1>
+        <p>Timed model tests, secure server-side grading, instant rankings.</p>
+      </div>
+      <div class="row">
+        <button id="installHeroBtn" class="btn emerald hidden" onclick="installApp()">Install on Phone</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Available Exams</h2>
+      <p class="sub">Enter your name below to join the leaderboard, then pick an exam to start.</p>
+      <label>Your Name (for Leaderboard)</label>
+      <input id="studentName" type="text" placeholder="Enter your full name">
+      <div id="homeMsg" class="err"></div>
+    </div>
+    <div id="examList"><div class="card"><p class="sub" style="margin:0;">Loading exams...</p></div></div>
+  </div>
+
+  <!-- Active Exam View -->
+  <div id="examView" class="hidden">
+    <div class="timer-bar">
+      <div>
+        <div id="activeTitle" style="font-weight:700;font-size:15px;">Exam</div>
+        <div id="activeMeta" style="font-size:11.5px;color:#cbd5e1;"></div>
+      </div>
+      <div class="timer-val" id="timerVal">05:00</div>
+    </div>
+    <div id="questionBox"></div>
+    <div class="card row" style="justify-content:space-between;">
+      <button class="btn ghost" onclick="cancelExam()">Cancel</button>
+      <button class="btn emerald" id="submitBtn" onclick="submitExam()">Submit Exam</button>
+    </div>
+    <div id="examMsg" class="err"></div>
+  </div>
+
+  <!-- Result + Mistake Book + Leaderboard -->
+  <div id="resultView" class="hidden">
+    <div class="card">
+      <h2>Exam Result</h2>
+      <p class="sub" id="resSub"></p>
+      <div class="stats">
+        <div class="stat-box"><div class="stat-num" id="resScore" style="color:var(--primary);">0</div><div class="stat-lbl">Final Score</div></div>
+        <div class="stat-box"><div class="stat-num" id="resCorrect" style="color:var(--emerald);">0</div><div class="stat-lbl">Correct</div></div>
+        <div class="stat-box"><div class="stat-num" id="resWrong" style="color:var(--danger);">0</div><div class="stat-lbl">Wrong</div></div>
+      </div>
+      <button class="btn" onclick="showHome()">&larr; Back to Exams</button>
+    </div>
+
+    <div class="card">
+      <h2>Mistake Book</h2>
+      <p class="sub">Review the questions you missed with correct answers &amp; explanations.</p>
+      <div id="mistakeBox"></div>
+    </div>
+
+    <div class="card">
+      <h2>Live Leaderboard (Top 20)</h2>
+      <div id="leaderBox"></div>
+    </div>
+  </div>
+
+  <footer>
+    Powered by <a href="https://almueed01.github.io/orchid-soft/" target="_blank">Orchid Soft</a> &bull; Call/WhatsApp: <a href="https://wa.me/8801590022124" target="_blank">01590022124</a>
+  </footer>
+</main>
+
+<script>
+// Only paste your PUBLIC Supabase Publishable/anon key below (NEVER paste sb_secret / service_role!)
+const SUPABASE_URL = "https://apqqguejlkpseiybgsag.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFwcXFndWVqbGtwc2VpeWJnc2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MDUzMzYsImV4cCI6MjExMzA4MTMzNn0.caiUaxOz-FHlvuNk8Ogwm6yX3bwEXcaIlmYFjoypK7I";
+const LS_NAME = "orchid_exam_student";
+
+let deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById("installBtn").classList.remove("hidden");
+  document.getElementById("installHeroBtn").classList.remove("hidden");
+});
+async function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById("installBtn").classList.add("hidden");
+  document.getElementById("installHeroBtn").classList.add("hidden");
+}
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+let state = {
+  exams: [],
+  activeExam: null,
+  questions: [],
+  answers: {},
+  timerId: null,
+  secondsLeft: 0
+};
+
+function hdrs() {
+  const h = {
+    "apikey": SUPABASE_KEY,
+    "Content-Type": "application/json"
+  };
+  if (SUPABASE_KEY && SUPABASE_KEY.startsWith("eyJ")) {
+    h["Authorization"] = "Bearer " + SUPABASE_KEY;
+  }
+  return h;
+}
+
+function showView(id) {
+  ["homeView", "examView", "resultView"].forEach(v => {
+    document.getElementById(v).classList.toggle("hidden", v !== id);
+  });
+}
+
+async function loadExams() {
+  const box = document.getElementById("examList");
+  if (!SUPABASE_KEY || SUPABASE_KEY.indexOf("PASTE_") === 0) {
+    box.innerHTML = `<div class="card"><p class="err" style="margin:0;">App is not connected yet. Please paste your Supabase Publishable/anon key into <code>index.html</code>.</p></div>`;
+    return;
+  }
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/exams?is_published=eq.true&order=created_at.desc`, { headers: hdrs() });
+  if (!res.ok) throw new Error("Unable to load exams. Please try again later.");
+  state.exams = await res.json();
+  if (!state.exams.length) {
+    box.innerHTML = `<div class="card"><p class="sub" style="margin:0;">No published exams available right now.</p></div>`;
+    return;
+  }
+  box.innerHTML = state.exams.map(e => `
+    <div class="card exam-item">
+      <div>
+        <div style="margin-bottom:5px;">
+          <span class="badge">${esc(e.category)}</span>
+          <span class="badge green">-${e.negative_mark} / wrong</span>
+        </div>
+        <div style="font-size:16px;font-weight:700;">${esc(e.title)}</div>
+        <div style="font-size:12.5px;color:#64748B;">Duration: ${e.duration_minutes} min</div>
+      </div>
+      <div class="row">
+        <button class="btn ghost" onclick="viewBoard('${e.id}','${escAttr(e.title)}')">Leaderboard</button>
+        <button class="btn" onclick="startExam('${e.id}')">Start Exam</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function showHome() {
+  stopTimer();
+  showView("homeView");
+  loadExams().catch(e => document.getElementById("homeMsg").textContent = e.message);
+}
+
+async function startExam(examId) {
+  const name = document.getElementById("studentName").value.trim();
+  const msg = document.getElementById("homeMsg");
+  if (!name) { msg.textContent = "Please enter your name first."; return; }
+  try { localStorage.setItem(LS_NAME, name); } catch (e) {}
+  msg.textContent = "";
+  const exam = state.exams.find(x => x.id === examId);
+  if (!exam) return;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/questions?exam_id=eq.${examId}&select=id,question_text,option_a,option_b,option_c,option_d`, { headers: hdrs() });
+    if (!res.ok) throw new Error("Failed to load questions.");
+    state.questions = await res.json();
+    state.activeExam = exam;
+    state.answers = {};
+    document.getElementById("activeTitle").textContent = exam.title;
+    document.getElementById("activeMeta").textContent = `${state.questions.length} Questions • Negative mark: -${exam.negative_mark}`;
+    renderQuestions();
+    state.secondsLeft = (exam.duration_minutes || 5) * 60;
+    startTimer();
+    showView("examView");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (e) {
+    msg.textContent = e.message;
+  }
+}
+
+function renderQuestions() {
+  const box = document.getElementById("questionBox");
+  box.innerHTML = state.questions.map((q, idx) => {
+    const opts = [["A", q.option_a], ["B", q.option_b], ["C", q.option_c], ["D", q.option_d]];
+    return `
+      <div class="q-card">
+        <div class="q-title">${idx + 1}. ${esc(q.question_text)}</div>
+        ${opts.map(([k, txt]) => `
+          <div class="opt ${state.answers[q.id] === k ? 'selected' : ''}" onclick="pick('${q.id}','${k}')">
+            <span class="opt-key">${k}</span>
+            <span>${esc(txt)}</span>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }).join("");
+}
+
+function pick(qid, key) {
+  state.answers[qid] = key;
+  renderQuestions();
+}
+
+function startTimer() {
+  stopTimer();
+  updateTimerUI();
+  state.timerId = setInterval(() => {
+    state.secondsLeft--;
+    updateTimerUI();
+    if (state.secondsLeft <= 0) {
+      stopTimer();
+      submitExam();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+}
+
+function updateTimerUI() {
+  const m = String(Math.floor(Math.max(0, state.secondsLeft) / 60)).padStart(2, "0");
+  const s = String(Math.max(0, state.secondsLeft) % 60).padStart(2, "0");
+  const el = document.getElementById("timerVal");
+  el.textContent = `${m}:${s}`;
+  el.classList.toggle("low", state.secondsLeft <= 30);
+}
+
+function cancelExam() {
+  stopTimer();
+  showView("homeView");
+}
+
+async function submitExam() {
+  stopTimer();
+  const btn = document.getElementById("submitBtn");
+  const msg = document.getElementById("examMsg");
+  btn.disabled = true; btn.textContent = "Grading..."; msg.textContent = "";
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_exam`, {
+      method: "POST",
+      headers: hdrs(),
+      body: JSON.stringify({
+        p_exam_id: state.activeExam.id,
+        p_student_name: (function(){ try { return localStorage.getItem(LS_NAME); } catch (e) { return null; } })() || "Student",
+        p_answers: state.answers
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Grading failed");
+    document.getElementById("resSub").textContent = `${state.activeExam.title} • Negative mark: -${data.negative_mark} per wrong answer`;
+    document.getElementById("resScore").textContent = data.score;
+    document.getElementById("resCorrect").textContent = data.correct_count;
+    document.getElementById("resWrong").textContent = data.wrong_count;
+    const mBox = document.getElementById("mistakeBox");
+    if (!data.mistakes || !data.mistakes.length) {
+      mBox.innerHTML = `<div class="ok">No mistakes recorded! Great job.</div>`;
+    } else {
+      mBox.innerHTML = data.mistakes.map(m => `
+        <div class="mistake">
+          <strong>${esc(m.question_text)}</strong><br>
+          Your answer: <strong>${esc(m.selected)}</strong> • Correct answer: <strong style="color:#059669;">${esc(m.correct_option)}</strong>
+          ${m.explanation ? `<div style="margin-top:4px;color:#475569;">${esc(m.explanation)}</div>` : ""}
+        </div>
+      `).join("");
+    }
+    showView("resultView");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    await loadLeaderboard(state.activeExam.id);
+  } catch (e) {
+    msg.textContent = e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = "Submit Exam";
+  }
+}
+
+async function viewBoard(examId, title) {
+  document.getElementById("resSub").textContent = title;
+  document.getElementById("resScore").textContent = "—";
+  document.getElementById("resCorrect").textContent = "—";
+  document.getElementById("resWrong").textContent = "—";
+  document.getElementById("mistakeBox").innerHTML = `<p class="sub" style="margin:0;">Take the exam to build your personal Mistake Book.</p>`;
+  showView("resultView");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  await loadLeaderboard(examId);
+}
+
+async function loadLeaderboard(examId) {
+  const box = document.getElementById("leaderBox");
+  box.innerHTML = `<p class="sub" style="margin:0;">Loading leaderboard...</p>`;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_leaderboard`, {
+      method: "POST",
+      headers: hdrs(),
+      body: JSON.stringify({ p_exam_id: examId })
+    });
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows.length) {
+      box.innerHTML = `<p class="sub" style="margin:0;">No submissions yet.</p>`;
+      return;
+    }
+    box.innerHTML = `
+      <table>
+        <thead><tr><th>#</th><th>Student</th><th>Score</th><th>Correct</th><th>Wrong</th></tr></thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr><td>${i + 1}</td><td>${esc(r.student_name)}</td><td><strong>${r.score}</strong></td><td>${r.correct_count}</td><td>${r.wrong_count}</td></tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+  } catch (e) {
+    box.innerHTML = `<p class="err" style="margin:0;">Failed to load leaderboard.</p>`;
+  }
+}
+
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+function escAttr(s) { return String(s || "").replace(/'/g, "\'"); }
+
+try { document.getElementById("studentName").value = localStorage.getItem(LS_NAME) || ""; } catch (e) {}
+loadExams().catch(e => {
+  document.getElementById("examList").innerHTML = `<div class="card"><p class="err" style="margin:0;">${esc(e.message)}</p></div>`;
+});
+</script>
+</body>
+</html>
