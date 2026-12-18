@@ -4,78 +4,137 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Orchid Exam Prep — Job Exam Assistant</title>
-<meta name="description" content="Bangladesh job exam preparation assistant: BCS, Bank, Primary, NTRCA model tests, Mistake Book, Bookmarks, and live rankings by Orchid Soft.">
+<meta name="description" content="BCS, Bank, Primary, NTRCA model tests, cloud-synced Mistake Book, Bookmarks, and live rankings by Orchid Soft.">
 <link rel="icon" type="image/webp" href="https://almueed01.github.io/orchid-soft/icon.webp">
 <link rel="apple-touch-icon" href="https://almueed01.github.io/orchid-soft/icon.webp">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#5324B8">
 <meta property="og:title" content="Orchid Exam Prep — Job Exam Assistant">
-<meta property="og:description" content="BCS, Bank, Primary, NTRCA model tests, personal Mistake Book, Bookmarks & live rankings.">
+<meta property="og:description" content="BCS, Bank, Primary, NTRCA model tests, Mistake Book, Bookmarks & live rankings.">
 <meta property="og:image" content="https://almueed01.github.io/orchid-soft/logo.webp">
 <style>
   :root {
-    --primary: #5324B8; --primary-dark: #3f1a91; --navy: #0F172A;
-    --emerald: #10B981; --danger: #EF4444; --amber: #F59E0B;
-    --bg: #F8FAFC; --card: #FFFFFF; --border: #E2E8F0; --muted: #64748B;
+    --primary: #5324B8;
+    --primary-dark: #3f1a91;
+    --navy: #0F172A;
+    --emerald: #10B981;
+    --danger: #EF4444;
+    --amber: #F59E0B;
+    --bg: #F4F6FB;
+    --card: #FFFFFF;
+    --text: #0F172A;
+    --border: #E2E8F0;
+    --muted: #64748B;
+    --soft: #F8FAFC;
+    --hdr-bg: #0F172A;
+  }
+  body.dark {
+    --bg: #0B1120;
+    --card: #111827;
+    --text: #F1F5F9;
+    --border: #1F2937;
+    --muted: #94A3B8;
+    --soft: #1E293B;
+    --hdr-bg: #070B14;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-    background: var(--bg); color: var(--navy); line-height: 1.5; padding-bottom: 52px;
+    background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 84px;
+    transition: background 0.2s, color 0.2s;
   }
   header {
-    background: var(--navy); color: #fff; padding: 13px 18px;
+    background: var(--hdr-bg); color: #fff; padding: 11px 16px;
     display: flex; align-items: center; justify-content: space-between;
-    position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 10px rgba(15,23,42,0.18);
+    position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 12px rgba(0,0,0,0.2);
   }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; color: #fff; text-decoration: none; }
-  .brand-dot {
-    width: 28px; height: 28px; border-radius: 8px;
-    background: linear-gradient(135deg, var(--primary), var(--emerald));
-    display: inline-flex; align-items: center; justify-content: center;
-    font-size: 14px; font-weight: 800;
-  }
-  .hdr-actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15.5px; color: #fff; text-decoration: none; }
+  .brand img { width: 28px; height: 28px; border-radius: 7px; object-fit: cover; background: #fff; }
+  .hdr-actions { display: flex; gap: 6px; align-items: center; }
   .hdr-btn {
-    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22);
-    color: #fff; padding: 6px 11px; border-radius: 8px;
-    font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18);
+    color: #fff; padding: 6px 10px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
   }
+  .hdr-btn.icon { padding: 6px 9px; font-size: 13px; }
   .hdr-btn.install { background: var(--emerald); border-color: var(--emerald); }
-  .hdr-btn.pro { background: #F59E0B; border-color: #F59E0B; color: #0F172A; }
-  main { max-width: 780px; margin: 18px auto; padding: 0 16px; }
-  .hero-strip {
-    background: linear-gradient(135deg, #0F172A 0%, #2D1B69 100%);
-    color: #fff; border-radius: 16px; padding: 20px; margin-bottom: 14px;
-    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  .hdr-btn.pro { background: var(--amber); border-color: var(--amber); color: #0F172A; }
+  main { max-width: 780px; margin: 16px auto; padding: 0 14px; }
+  .hero {
+    background: linear-gradient(135deg, #0F172A 0%, #311B7B 100%);
+    color: #fff; border-radius: 16px; padding: 18px 20px; margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   }
-  .hero-strip h1 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
-  .hero-strip p { font-size: 13px; color: #CBD5E1; }
-  .nav-tabs { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px; }
-  .nav-tab {
-    flex: 1; min-width: 108px; background: #fff; border: 1px solid var(--border);
-    color: var(--navy); padding: 10px 12px; border-radius: 11px; font-size: 13px;
-    font-weight: 700; cursor: pointer; text-align: center; white-space: nowrap;
+  .hero h1 { font-size: 19px; font-weight: 800; margin-bottom: 2px; }
+  .hero p { font-size: 12.5px; color: #CBD5E1; }
+  .hero-badge {
+    background: rgba(16,185,129,0.18); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.35);
+    padding: 5px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700;
   }
-  .nav-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
-  .cats { display: flex; gap: 7px; flex-wrap: wrap; margin: 10px 0 4px; }
+  .stats-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px;
+  }
+  .mini-stat {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; text-align: center; cursor: pointer; transition: 0.15s;
+  }
+  .mini-stat:hover { border-color: var(--primary); transform: translateY(-1px); }
+  .mini-num { font-size: 20px; font-weight: 800; color: var(--primary); }
+  body.dark .mini-num { color: #A78BFA; }
+  .mini-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .desk-tabs {
+    display: flex; gap: 8px; margin-bottom: 12px;
+  }
+  .desk-tab {
+    flex: 1; background: var(--card); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .desk-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .bottom-nav {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 35;
+    background: var(--card); border-top: 1px solid var(--border);
+    padding: 6px 8px; box-shadow: 0 -4px 16px rgba(0,0,0,0.08);
+  }
+  .bnav-btn {
+    flex: 1; background: none; border: none; color: var(--muted);
+    font-size: 11px; font-weight: 700; padding: 6px 4px; border-radius: 8px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .bnav-btn .ico { font-size: 16px; line-height: 1; }
+  .bnav-btn.active { color: var(--primary); background: rgba(83,36,184,0.08); }
+  body.dark .bnav-btn.active { color: #C4B5FD; background: rgba(167,139,250,0.12); }
+  @media (max-width: 640px) {
+    .desk-tabs { display: none; }
+    .bottom-nav { display: flex; gap: 4px; }
+  }
+  .toolbar {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; margin-bottom: 14px;
+  }
+  .search-input {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--soft); color: var(--text); font-size: 13.5px; outline: none; margin-bottom: 10px;
+  }
+  .search-input:focus { border-color: var(--primary); }
+  .cats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .cats::-webkit-scrollbar { height: 0; }
   .cat-pill {
-    border: 1px solid var(--border); background: #fff; color: var(--muted);
-    padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--border); background: var(--soft); color: var(--muted);
+    padding: 5px 12px; border-radius: 99px; font-size: 12px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
   }
-  .cat-pill.active { background: rgba(83,36,184,0.1); border-color: var(--primary); color: var(--primary); }
+  .cat-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
   .card {
     background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-    padding: 18px 20px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+    padding: 18px; margin-bottom: 12px;
   }
-  h2 { font-size: 18px; margin-bottom: 5px; }
-  .sub { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
-  label { display: block; font-size: 12.5px; font-weight: 600; margin: 10px 0 5px; color: var(--navy); }
+  h2 { font-size: 17.5px; margin-bottom: 4px; }
+  .sub { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+  label { display: block; font-size: 12.5px; font-weight: 600; margin: 10px 0 4px; }
   input[type="text"], input[type="email"], input[type="password"] {
     width: 100%; padding: 10px 12px; border: 1px solid var(--border);
-    border-radius: 10px; font-size: 14px; outline: none;
+    border-radius: 10px; font-size: 14px; background: var(--soft); color: var(--text); outline: none;
   }
-  input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(83,36,184,0.12); }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     border: none; border-radius: 10px; padding: 9px 15px; font-size: 13px; font-weight: 600;
@@ -83,153 +142,202 @@
   }
   .btn:hover { background: var(--primary-dark); }
   .btn.emerald { background: var(--emerald); }
-  .btn.amber { background: #F59E0B; color: #0F172A; }
-  .btn.ghost { background: #F1F5F9; color: var(--navy); }
-  .btn.danger { background: #FEE2E2; color: #B91C1C; }
+  .btn.amber { background: var(--amber); color: #0F172A; }
+  .btn.ghost { background: var(--soft); color: var(--text); border: 1px solid var(--border); }
+  .btn.danger { background: rgba(239,68,68,0.12); color: #DC2626; }
   .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
-  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .exam-item {
-    border: 1px solid var(--border); border-radius: 12px; padding: 16px;
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; flex-wrap: wrap; margin-bottom: 10px; background: #fff;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 15px 16px; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    transition: 0.15s;
   }
-  .exam-item.pro-card { border-color: #FCD34D; background: #FFFDF5; }
+  .exam-item:hover { border-color: var(--primary); box-shadow: 0 4px 14px rgba(83,36,184,0.08); }
+  .exam-item.pro-card { border-color: rgba(245,158,11,0.55); }
+  .exam-title { font-size: 15.5px; font-weight: 700; margin: 5px 0 3px; }
+  .exam-meta { font-size: 12px; color: var(--muted); }
   .badge {
-    display: inline-block; font-size: 11px; font-weight: 700;
-    padding: 3px 8px; border-radius: 99px;
-    background: rgba(83,36,184,0.1); color: var(--primary); margin-right: 5px;
+    display: inline-block; font-size: 10.5px; font-weight: 700;
+    padding: 2px 8px; border-radius: 99px;
+    background: rgba(83,36,184,0.1); color: var(--primary); margin-right: 4px;
   }
-  .badge.green { background: rgba(16,185,129,0.12); color: #059669; }
-  .badge.gold { background: #FEF3C7; color: #B45309; }
-  .badge.red { background: rgba(239,68,68,0.12); color: #DC2626; }
+  body.dark .badge { background: rgba(167,139,250,0.18); color: #C4B5FD; }
+  .badge.green { background: rgba(16,185,129,0.14); color: #059669; }
+  body.dark .badge.green { color: #6EE7B7; }
+  .badge.gold { background: rgba(245,158,11,0.18); color: #B45309; }
+  body.dark .badge.gold { color: #FCD34D; }
+  .badge.red { background: rgba(239,68,68,0.14); color: #DC2626; }
+  body.dark .badge.red { color: #FCA5A5; }
   .timer-bar {
-    background: var(--navy); color: #fff; border-radius: 12px; padding: 12px 16px;
-    display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
-    position: sticky; top: 62px; z-index: 10;
+    background: var(--hdr-bg); color: #fff; border-radius: 12px; padding: 11px 15px;
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+    position: sticky; top: 58px; z-index: 15;
   }
-  .timer-val { font-size: 18px; font-weight: 700; color: #34D399; font-variant-numeric: tabular-nums; }
+  .timer-val { font-size: 18px; font-weight: 800; color: #34D399; font-variant-numeric: tabular-nums; }
   .timer-val.low { color: #FCA5A5; }
-  .q-card { border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; background: #fff; }
+  .q-card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 15px; margin-bottom: 10px; }
   .q-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
-  .q-title { font-weight: 600; font-size: 15px; }
+  .q-title { font-weight: 600; font-size: 14.5px; }
   .bm-btn {
-    border: 1px solid var(--border); background: #fff; color: var(--muted);
-    border-radius: 8px; padding: 4px 8px; font-size: 12px; cursor: pointer; flex-shrink: 0;
+    border: 1px solid var(--border); background: var(--soft); color: var(--muted);
+    border-radius: 8px; padding: 4px 8px; font-size: 11.5px; cursor: pointer; flex-shrink: 0;
   }
-  .bm-btn.saved { background: #FEF3C7; border-color: #F59E0B; color: #B45309; font-weight: 700; }
+  .bm-btn.saved { background: rgba(245,158,11,0.18); border-color: var(--amber); color: #B45309; font-weight: 700; }
   .opt {
     display: flex; align-items: center; gap: 10px; border: 1px solid var(--border);
-    border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; font-size: 14px;
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 7px; cursor: pointer; font-size: 14px;
   }
-  .opt:hover { border-color: var(--primary); background: #F5F3FF; }
-  .opt.selected { border-color: var(--primary); background: rgba(83,36,184,0.08); font-weight: 600; }
+  .opt:hover { border-color: var(--primary); }
+  .opt.selected { border-color: var(--primary); background: rgba(83,36,184,0.1); font-weight: 600; }
   .opt-key {
-    width: 24px; height: 24px; border-radius: 6px; background: #F1F5F9;
+    width: 24px; height: 24px; border-radius: 6px; background: var(--soft);
     display: inline-flex; align-items: center; justify-content: center;
     font-size: 12px; font-weight: 700; flex-shrink: 0;
   }
   .opt.selected .opt-key { background: var(--primary); color: #fff; }
+  .opt.right { border-color: var(--emerald); background: rgba(16,185,129,0.14); }
+  .opt.wrong { border-color: var(--danger); background: rgba(239,68,68,0.12); }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
-  .stat-box { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+  .stat-box { background: var(--soft); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
   .stat-num { font-size: 22px; font-weight: 800; }
-  .stat-lbl { font-size: 11.5px; color: var(--muted); }
+  .stat-lbl { font-size: 11px; color: var(--muted); }
   .neg-loss {
-    background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C;
+    background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.28); color: #DC2626;
     border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 600; margin-bottom: 12px;
   }
   .mistake {
-    border-left: 4px solid var(--danger); background: #FEF2F2;
-    padding: 12px 14px; border-radius: 10px; margin-bottom: 10px; font-size: 13.5px;
+    border-left: 4px solid var(--danger); background: rgba(239,68,68,0.07);
+    padding: 11px 13px; border-radius: 9px; font-size: 13px; margin-bottom: 8px;
   }
   .bookmark-item {
-    border-left: 4px solid var(--amber); background: #FFFBEB;
-    padding: 12px 14px; border-radius: 10px; margin-bottom: 10px; font-size: 13.5px;
+    border-left: 4px solid var(--amber); background: rgba(245,158,11,0.08);
+    padding: 11px 13px; border-radius: 9px; font-size: 13px;
   }
-  .weak-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
-  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
-  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { font-size: 11.5px; color: var(--muted); }
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(15,23,42,0.58);
-    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60;
   }
-  .modal { background: #fff; border-radius: 16px; padding: 22px; max-width: 440px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
+  .modal {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px; max-width: 420px; width: 100%;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+  }
+  .sync-pill { font-size: 11px; color: var(--muted); font-weight: 600; }
   .err { color: #DC2626; font-size: 13px; margin-top: 8px; }
   .ok { color: #059669; font-size: 13px; margin-top: 8px; font-weight: 600; }
   .hidden { display: none !important; }
-  footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 28px; }
+  footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px; }
   footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
+  body.dark footer a { color: #A78BFA; }
 </style>
 </head>
 <body>
 <header>
   <a class="brand" href="./">
-    <span class="brand-dot">O</span>
+    <img src="https://almueed01.github.io/orchid-soft/icon.webp" alt="Orchid Soft">
     <span>Orchid Exam Prep</span>
   </a>
   <div class="hdr-actions">
-    <button id="installBtn" class="hdr-btn install hidden" onclick="installApp()">Install App</button>
+    <button id="darkBtn" class="hdr-btn icon" onclick="toggleDark()" title="Toggle Dark Mode">🌙</button>
+    <button id="installBtn" class="hdr-btn install hidden" onclick="installApp()">Install</button>
     <button id="authHdrBtn" class="hdr-btn" onclick="openAuthModal()">Sign In</button>
-    <button id="proHdrBtn" class="hdr-btn pro hidden" onclick="openUpgradeModal()">Go Pro</button>
+    <button id="proHdrBtn" class="hdr-btn pro" onclick="openUpgradeModal()">Pro</button>
   </div>
 </header>
 
 <main>
-  <!-- Top Nav -->
-  <div id="topNav" class="nav-tabs">
-    <button id="tabExams" class="nav-tab active" onclick="switchTab('exams')">Model Tests</button>
-    <button id="tabMistakes" class="nav-tab" onclick="switchTab('mistakes')">Mistake Book (<span id="mbCount">0</span>)</button>
-    <button id="tabBookmarks" class="nav-tab" onclick="switchTab('bookmarks')">Bookmarks (<span id="bmCount">0</span>)</button>
-  </div>
-
-  <!-- Home / Exams List -->
+  <!-- Home View -->
   <div id="homeView">
-    <div class="hero-strip">
+    <div class="hero">
       <div>
         <h1>Job Exam Prep Assistant</h1>
-        <p>BCS, Bank, Primary, NTRCA &amp; subject-wise model tests with Mistake Book.</p>
+        <p>BCS, Bank, Primary &amp; NTRCA tests — clean &amp; ad-free.</p>
       </div>
-      <div class="row">
-        <button id="installHeroBtn" class="btn emerald hidden" onclick="installApp()">Install on Phone</button>
+      <div id="streakPill" class="hero-badge">🔥 0-day streak</div>
+    </div>
+
+    <div class="stats-strip">
+      <div class="mini-stat" onclick="switchTab('exams')">
+        <div class="mini-num" id="stExams">0</div>
+        <div class="mini-lbl">Model Tests</div>
+      </div>
+      <div class="mini-stat" onclick="switchTab('mistakes')">
+        <div class="mini-num" id="stMistakes" style="color:#EF4444;">0</div>
+        <div class="mini-lbl">Mistakes</div>
+      </div>
+      <div class="mini-stat" onclick="switchTab('bookmarks')">
+        <div class="mini-num" id="stBookmarks" style="color:#F59E0B;">0</div>
+        <div class="mini-lbl">Saved</div>
       </div>
     </div>
 
-    <div class="card">
-      <div id="accountBanner" class="row" style="justify-content:space-between;margin-bottom:8px;"></div>
-      <label style="margin-top:0;">Your Name (for Live Leaderboard)</label>
-      <input id="studentName" type="text" placeholder="Enter your full name">
-      <label>Filter by Category</label>
+    <div class="desk-tabs">
+      <button class="desk-tab active" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
+      <button class="desk-tab" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book (<span id="mbCountD">0</span>)</button>
+      <button class="desk-tab" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks (<span id="bmCountD">0</span>)</button>
+    </div>
+
+    <div class="toolbar">
+      <input id="searchInput" class="search-input" type="text" placeholder="Search exams (e.g., BCS, Bank, Primary)..." oninput="renderExams()">
       <div id="catBar" class="cats"></div>
       <div id="homeMsg" class="err"></div>
     </div>
     <div id="examList"><div class="card"><p class="sub" style="margin:0;">Loading exams...</p></div></div>
   </div>
 
-  <!-- Persistent Mistake Book View -->
+  <!-- Mistake Book View -->
   <div id="mistakesView" class="hidden">
+    <div class="desk-tabs">
+      <button class="desk-tab" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
+      <button class="desk-tab active" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book</button>
+      <button class="desk-tab" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks</button>
+    </div>
     <div class="card">
       <div class="row" style="justify-content:space-between;">
         <div>
-          <h2>Saved Mistake Book</h2>
-          <p class="sub" style="margin:0;">All wrong answers from your exams are saved here for revision.</p>
+          <h2>Mistake Book</h2>
+          <span class="sync-pill" id="mbSyncLabel">Saved on this device</span>
         </div>
-        <button class="btn danger sm" onclick="clearMistakes()">Clear All</button>
+        <div class="row">
+          <button class="btn emerald sm" id="retakeBtn" onclick="startMistakeQuiz()">Retake My Mistakes</button>
+          <button class="btn danger sm" onclick="clearMistakes()">Clear</button>
+        </div>
       </div>
-      <div id="weakTopics" class="weak-bar"></div>
+      <div id="weakTopics" class="row" style="margin-top:10px;"></div>
     </div>
     <div id="savedMistakeList"></div>
   </div>
 
+  <!-- Mistake Quiz View -->
+  <div id="mistakeQuizView" class="hidden">
+    <div class="timer-bar">
+      <div>
+        <div style="font-weight:700;font-size:15px;">Mistake Revision Quiz</div>
+        <div id="mqMeta" style="font-size:11.5px;color:#cbd5e1;">Tap an option for instant feedback</div>
+      </div>
+      <button class="hdr-btn" onclick="switchTab('mistakes')">Done</button>
+    </div>
+    <div id="mqBox"></div>
+  </div>
+
   <!-- Bookmarks View -->
   <div id="bookmarksView" class="hidden">
+    <div class="desk-tabs">
+      <button class="desk-tab" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
+      <button class="desk-tab" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book</button>
+      <button class="desk-tab active" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks</button>
+    </div>
     <div class="card">
       <div class="row" style="justify-content:space-between;">
         <div>
           <h2>Bookmarked Questions</h2>
-          <p class="sub" style="margin:0;">Questions you saved during exams for fast revision.</p>
+          <span class="sync-pill" id="bmSyncLabel">Saved on this device</span>
         </div>
-        <button class="btn danger sm" onclick="clearBookmarks()">Clear All</button>
+        <button class="btn danger sm" onclick="clearBookmarks()">Clear</button>
       </div>
     </div>
     <div id="bookmarkList"></div>
@@ -264,17 +372,15 @@
       </div>
       <div id="negLossBox" class="neg-loss hidden"></div>
       <div class="row">
-        <button class="btn" onclick="switchTab('exams')">&larr; Back to Exams</button>
-        <button class="btn ghost" onclick="switchTab('mistakes')">Open Mistake Book</button>
+        <button class="btn" onclick="switchTab('exams')">&larr; Back</button>
+        <button class="btn emerald" onclick="shareResult()">Share Result</button>
+        <button class="btn ghost" onclick="switchTab('mistakes')">Mistake Book</button>
       </div>
     </div>
-
     <div class="card">
       <h2>Mistakes from This Exam</h2>
-      <p class="sub">Automatically saved to your personal Mistake Book.</p>
       <div id="mistakeBox"></div>
     </div>
-
     <div class="card">
       <h2>Live Leaderboard (Top 20)</h2>
       <div id="leaderBox"></div>
@@ -286,14 +392,35 @@
   </footer>
 </main>
 
-<!-- Auth Modal (Sign In / Sign Up) -->
+<!-- Mobile Bottom Navigation -->
+<nav id="bottomNav" class="bottom-nav">
+  <button class="bnav-btn active" data-tab="exams" onclick="switchTab('exams')"><span class="ico">📝</span><span>Tests</span></button>
+  <button class="bnav-btn" data-tab="mistakes" onclick="switchTab('mistakes')"><span class="ico">📕</span><span>Mistakes</span></button>
+  <button class="bnav-btn" data-tab="bookmarks" onclick="switchTab('bookmarks')"><span class="ico">⭐</span><span>Saved</span></button>
+</nav>
+
+<!-- Name Prompt Modal (only when starting an exam in Guest Mode) -->
+<div id="nameModal" class="modal-bg hidden" onclick="if(event.target===this)closeNameModal()">
+  <div class="modal">
+    <h2>Start Exam</h2>
+    <p class="sub">Enter your name for the live leaderboard.</p>
+    <input id="modalNameInput" type="text" placeholder="Your full name" onkeydown="if(event.key==='Enter')confirmStartExam()">
+    <div id="nameModalMsg" class="err"></div>
+    <div class="row" style="margin-top:12px;">
+      <button class="btn ghost" style="flex:1;" onclick="closeNameModal()">Cancel</button>
+      <button class="btn emerald" style="flex:1;" onclick="confirmStartExam()">Begin Test</button>
+    </div>
+  </div>
+</div>
+
+<!-- Auth Modal -->
 <div id="authModal" class="modal-bg hidden" onclick="if(event.target===this)closeAuthModal()">
   <div class="modal">
-    <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px;">
       <h2 id="authTitle">Student Sign In</h2>
       <button class="btn ghost sm" onclick="closeAuthModal()">✕</button>
     </div>
-    <p class="sub">Create a free account to unlock Pro subscriptions and protect your progress.</p>
+    <p class="sub">Sign in to cloud-sync your Mistake Book &amp; unlock Pro exams.</p>
     <div id="nameField" class="hidden">
       <label>Full Name</label>
       <input id="authName" type="text" placeholder="Your full name">
@@ -311,33 +438,30 @@
   </div>
 </div>
 
-<!-- Upgrade to Pro Modal -->
+<!-- Upgrade Modal -->
 <div id="upgradeModal" class="modal-bg hidden" onclick="if(event.target===this)closeUpgradeModal()">
   <div class="modal">
-    <div class="row" style="justify-content:space-between;margin-bottom:8px;">
-      <h2>Unlock Pro Access</h2>
+    <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+      <h2>Orchid Exam Prep Pro</h2>
       <button class="btn ghost sm" onclick="closeUpgradeModal()">✕</button>
     </div>
-    <p class="sub">Get full access to all Paid model tests, archive exams, and detailed explanations.</p>
-    <div style="background:#FFFBEB;border:1px solid #FCD34D;border-radius:12px;padding:12px;margin-bottom:12px;font-size:13px;">
+    <p class="sub">Unlock all Paid model tests, archive exams, and full explanations.</p>
+    <div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);border-radius:12px;padding:12px;margin-bottom:10px;font-size:13px;">
       <strong>Pricing (Ad-Free):</strong><br>
       &bull; Monthly: <strong>৳49 / 30 days</strong><br>
       &bull; 6 Months: <strong>৳199 / 180 days</strong>
     </div>
-    <div style="background:#F8FAFC;border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;margin-bottom:12px;">
-      <strong>How to activate (bKash / Nagad):</strong><br>
+    <div style="background:var(--soft);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;margin-bottom:12px;">
+      <strong>bKash / Nagad Send Money:</strong><br>
       1. Send Money to <strong>01590022124</strong><br>
-      2. Send your registered <strong>Email</strong> &amp; <strong>TrxID</strong> on WhatsApp below.<br>
-      3. Your account is unlocked immediately.
+      2. Send your registered <strong>Email</strong> &amp; <strong>TrxID</strong> on WhatsApp.<br>
+      3. Activated immediately.
     </div>
-    <div class="row">
-      <a id="waProLink" href="https://wa.me/8801590022124" target="_blank" class="btn emerald" style="flex:1;">Send TrxID on WhatsApp</a>
-    </div>
+    <a id="waProLink" href="https://wa.me/8801590022124" target="_blank" class="btn emerald" style="width:100%;">Send TrxID on WhatsApp</a>
   </div>
 </div>
 
 <script>
-// Only paste your PUBLIC Supabase eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFwcXFndWVqbGtwc2VpeWJnc2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MDUzMzYsImV4cCI6MjExMzA4MTMzNn0.caiUaxOz-FHlvuNk8Ogwm6yX3bwEXcaIlmYFjoypK7I below (NEVER paste sb_secret / service_role!)
 const SUPABASE_URL = "https://apqqguejlkpseiybgsag.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFwcXFndWVqbGtwc2VpeWJnc2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MDUzMzYsImV4cCI6MjExMzA4MTMzNn0.caiUaxOz-FHlvuNk8Ogwm6yX3bwEXcaIlmYFjoypK7I";
 
@@ -345,58 +469,60 @@ const LS_NAME = "orchid_exam_student";
 const LS_MISTAKES = "orchid_exam_mistakes_v1";
 const LS_BOOKMARKS = "orchid_exam_bookmarks_v1";
 const LS_SESSION = "orchid_exam_auth_v1";
-
+const LS_DARK = "orchid_exam_dark";
+const LS_STREAK = "orchid_exam_streak";
 const CATEGORIES = ["All", "BCS", "Bank", "Primary", "NTRCA", "Bangla", "English", "Math", "GK"];
 
 let deferredPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault();
-  deferredPrompt = e;
+  e.preventDefault(); deferredPrompt = e;
   document.getElementById("installBtn").classList.remove("hidden");
-  document.getElementById("installHeroBtn").classList.remove("hidden");
 });
 async function installApp() {
   if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  await deferredPrompt.userChoice;
+  deferredPrompt.prompt(); await deferredPrompt.userChoice;
   deferredPrompt = null;
   document.getElementById("installBtn").classList.add("hidden");
-  document.getElementById("installHeroBtn").classList.add("hidden");
 }
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
-}
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
 let state = {
-  exams: [],
-  activeCategory: "All",
-  activeExam: null,
-  questions: [],
-  answers: {},
-  timerId: null,
-  secondsLeft: 0,
-  session: null,
-  profile: null,
-  authMode: "signin"
+  exams: [], activeCategory: "All", activeExam: null, pendingExamId: null,
+  questions: [], answers: {}, timerId: null, secondsLeft: 0,
+  session: null, profile: null, authMode: "signin",
+  mistakes: [], bookmarks: [], lastResultText: ""
 };
 
-function readLS(key, fallback) {
-  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+function readLS(k, f) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : f; } catch (e) { return f; } }
+function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function removeLS(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+function applyDark() {
+  const d = readLS(LS_DARK, false);
+  document.body.classList.toggle("dark", !!d);
+  document.getElementById("darkBtn").textContent = d ? "☀️" : "🌙";
 }
-function writeLS(key, val) {
-  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+function toggleDark() { writeLS(LS_DARK, !readLS(LS_DARK, false)); applyDark(); }
+
+function bumpStreak() {
+  const today = new Date().toISOString().slice(0, 10);
+  const yest = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  let s = readLS(LS_STREAK, { count: 0, last: "" });
+  if (s.last === today) { renderStreak(s.count); return; }
+  s.count = s.last === yest ? s.count + 1 : 1;
+  s.last = today;
+  writeLS(LS_STREAK, s);
+  renderStreak(s.count);
 }
-function removeLS(key) {
-  try { localStorage.removeItem(key); } catch (e) {}
+function renderStreak(c) {
+  const n = typeof c === "number" ? c : (readLS(LS_STREAK, { count: 0 }).count || 0);
+  document.getElementById("streakPill").textContent = `🔥 ${n}-day streak`;
 }
 
 function hdrs() {
   const h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
-  if (state.session && state.session.access_token) {
-    h["Authorization"] = "Bearer " + state.session.access_token;
-  } else if (SUPABASE_KEY && SUPABASE_KEY.startsWith("eyJ")) {
-    h["Authorization"] = "Bearer " + SUPABASE_KEY;
-  }
+  if (state.session && state.session.access_token) h["Authorization"] = "Bearer " + state.session.access_token;
+  else if (SUPABASE_KEY && SUPABASE_KEY.startsWith("eyJ")) h["Authorization"] = "Bearer " + SUPABASE_KEY;
   return h;
 }
 
@@ -406,19 +532,16 @@ function isProActive() {
   return new Date(state.profile.pro_until).getTime() > Date.now();
 }
 
-function openAuthModal() {
-  document.getElementById("authMsg").textContent = "";
-  document.getElementById("authModal").classList.remove("hidden");
-}
+function openAuthModal() { document.getElementById("authMsg").textContent = ""; document.getElementById("authModal").classList.remove("hidden"); }
 function closeAuthModal() { document.getElementById("authModal").classList.add("hidden"); }
 function toggleAuthMode() {
   state.authMode = state.authMode === "signin" ? "signup" : "signin";
-  const isUp = state.authMode === "signup";
-  document.getElementById("authTitle").textContent = isUp ? "Create Free Account" : "Student Sign In";
-  document.getElementById("nameField").classList.toggle("hidden", !isUp);
-  document.getElementById("authSubmitBtn").textContent = isUp ? "Create Account" : "Sign In";
-  document.getElementById("authSwitchText").textContent = isUp ? "Already have an account?" : "New student?";
-  document.getElementById("authSwitchLink").textContent = isUp ? "Sign In" : "Create Account";
+  const up = state.authMode === "signup";
+  document.getElementById("authTitle").textContent = up ? "Create Free Account" : "Student Sign In";
+  document.getElementById("nameField").classList.toggle("hidden", !up);
+  document.getElementById("authSubmitBtn").textContent = up ? "Create Account" : "Sign In";
+  document.getElementById("authSwitchText").textContent = up ? "Already have an account?" : "New student?";
+  document.getElementById("authSwitchLink").textContent = up ? "Sign In" : "Create Account";
   document.getElementById("authMsg").textContent = "";
 }
 
@@ -427,70 +550,41 @@ async function submitAuth() {
   const password = document.getElementById("authPass").value;
   const fullName = document.getElementById("authName").value.trim();
   const msg = document.getElementById("authMsg");
-  if (!email || password.length < 6) {
-    msg.className = "err";
-    msg.textContent = "Enter a valid email and password (6+ chars).";
-    return;
-  }
+  if (!email || password.length < 6) { msg.className = "err"; msg.textContent = "Enter valid email and 6+ char password."; return; }
   msg.className = "sub"; msg.textContent = "Please wait...";
   try {
-    if (state.authMode === "signup") {
-      const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
-        method: "POST",
-        headers: { "apikey": SUPABASE_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, data: { full_name: fullName || email.split("@")[0] } })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.msg || data.error_description || data.message || "Sign up failed");
-      if (data.access_token) {
-        state.session = data; writeLS(LS_SESSION, data);
-        await loadProfile();
-        closeAuthModal();
-      } else {
-        msg.className = "ok";
-        msg.textContent = "Account created! Check your email to confirm, then Sign In.";
-      }
-    } else {
-      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-        method: "POST",
-        headers: { "apikey": SUPABASE_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.msg || data.error_description || data.message || "Login failed");
+    const url = state.authMode === "signup" ? `${SUPABASE_URL}/auth/v1/signup` : `${SUPABASE_URL}/auth/v1/token?grant_type=password`;
+    const body = state.authMode === "signup" ? { email, password, data: { full_name: fullName || email.split("@")[0] } } : { email, password };
+    const res = await fetch(url, { method: "POST", headers: { "apikey": SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.msg || data.error_description || data.message || "Auth failed");
+    if (data.access_token) {
       state.session = data; writeLS(LS_SESSION, data);
       await loadProfile();
+      await loadSyncedData();
       closeAuthModal();
+      renderExams();
+    } else {
+      msg.className = "ok"; msg.textContent = "Account created! Check email to confirm, then Sign In.";
     }
-    renderExams();
-  } catch (e) {
-    msg.className = "err"; msg.textContent = e.message;
-  }
+  } catch (e) { msg.className = "err"; msg.textContent = e.message; }
 }
 
 async function signOut() {
-  try {
-    if (state.session && state.session.access_token) {
-      await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: "POST", headers: hdrs() });
-    }
-  } catch (e) {}
-  state.session = null; state.profile = null;
-  removeLS(LS_SESSION);
+  try { if (state.session && state.session.access_token) await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: "POST", headers: hdrs() }); } catch (e) {}
+  state.session = null; state.profile = null; removeLS(LS_SESSION);
   renderAccountUI();
+  await loadSyncedData();
   renderExams();
 }
 
 async function loadProfile() {
   if (!state.session || !state.session.user) { state.profile = null; renderAccountUI(); return; }
   const res = await fetch(`${SUPABASE_URL}/rest/v1/student_profiles?user_id=eq.${state.session.user.id}&select=user_id,email,full_name,is_pro,pro_until`, { headers: hdrs() });
-  if (res.status === 401) {
-    state.session = null; state.profile = null; removeLS(LS_SESSION);
-    renderAccountUI(); return;
-  }
+  if (res.status === 401) { state.session = null; state.profile = null; removeLS(LS_SESSION); renderAccountUI(); return; }
   const rows = await res.json().catch(() => []);
   state.profile = rows && rows[0] ? rows[0] : null;
   if (state.profile && state.profile.full_name) {
-    document.getElementById("studentName").value = state.profile.full_name;
     try { localStorage.setItem(LS_NAME, state.profile.full_name); } catch (e) {}
   }
   renderAccountUI();
@@ -499,22 +593,16 @@ async function loadProfile() {
 function renderAccountUI() {
   const authBtn = document.getElementById("authHdrBtn");
   const proBtn = document.getElementById("proHdrBtn");
-  const banner = document.getElementById("accountBanner");
   if (state.profile) {
-    authBtn.textContent = "Sign Out";
-    authBtn.onclick = signOut;
-    const active = isProActive();
-    proBtn.classList.toggle("hidden", active);
-    const exp = state.profile.pro_until ? state.profile.pro_until.slice(0, 10) : "Active";
-    banner.innerHTML = active
-      ? `<span class="badge gold">★ PRO ACTIVE (until ${esc(exp)})</span><span style="font-size:12px;color:#64748B;">${esc(state.profile.email)}</span>`
-      : `<span class="badge">Free Account</span><button class="btn amber sm" onclick="openUpgradeModal()">Upgrade to Pro</button>`;
+    authBtn.textContent = "Sign Out"; authBtn.onclick = signOut;
+    proBtn.classList.toggle("hidden", isProActive());
   } else {
-    authBtn.textContent = "Sign In";
-    authBtn.onclick = openAuthModal;
+    authBtn.textContent = "Sign In"; authBtn.onclick = openAuthModal;
     proBtn.classList.remove("hidden");
-    banner.innerHTML = `<span style="font-size:12.5px;color:#64748B;">Guest Mode (Free exams open)</span><button class="btn ghost sm" onclick="openAuthModal()">Sign In / Register</button>`;
   }
+  const lbl = state.profile ? "☁ Cloud-synced to your account" : "Saved on this device (Sign in to cloud-sync)";
+  document.getElementById("mbSyncLabel").textContent = lbl;
+  document.getElementById("bmSyncLabel").textContent = lbl;
 }
 
 function openUpgradeModal() {
@@ -526,30 +614,43 @@ function openUpgradeModal() {
 function closeUpgradeModal() { document.getElementById("upgradeModal").classList.add("hidden"); }
 
 function showOnly(id) {
-  ["homeView", "mistakesView", "bookmarksView", "examView", "resultView"].forEach(v => {
+  ["homeView", "mistakesView", "mistakeQuizView", "bookmarksView", "examView", "resultView"].forEach(v => {
     document.getElementById(v).classList.toggle("hidden", v !== id);
   });
-  document.getElementById("topNav").classList.toggle("hidden", id === "examView");
+  document.getElementById("bottomNav").classList.toggle("hidden", id === "examView");
 }
 
 function updateCounts() {
-  document.getElementById("mbCount").textContent = readLS(LS_MISTAKES, []).length;
-  document.getElementById("bmCount").textContent = readLS(LS_BOOKMARKS, []).length;
+  document.getElementById("stExams").textContent = state.exams.length;
+  document.getElementById("stMistakes").textContent = state.mistakes.length;
+  document.getElementById("stBookmarks").textContent = state.bookmarks.length;
+  document.getElementById("mbCountD").textContent = state.mistakes.length;
+  document.getElementById("bmCountD").textContent = state.bookmarks.length;
 }
 
 function switchTab(tab) {
   stopTimer();
-  ["tabExams", "tabMistakes", "tabBookmarks"].forEach(t => document.getElementById(t).classList.remove("active"));
-  if (tab === "exams") {
-    document.getElementById("tabExams").classList.add("active");
-    showOnly("homeView"); renderExams();
-  } else if (tab === "mistakes") {
-    document.getElementById("tabMistakes").classList.add("active");
-    showOnly("mistakesView"); renderSavedMistakes();
+  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  if (tab === "exams") { showOnly("homeView"); renderExams(); }
+  else if (tab === "mistakes") { showOnly("mistakesView"); renderSavedMistakes(); }
+  else { showOnly("bookmarksView"); renderBookmarks(); }
+}
+
+async function loadSyncedData() {
+  if (state.profile && state.session) {
+    try {
+      const [mr, br] = await Promise.all([
+        fetch(`${SUPABASE_URL}/rest/v1/student_mistakes?order=created_at.desc&limit=200`, { headers: hdrs() }),
+        fetch(`${SUPABASE_URL}/rest/v1/student_bookmarks?order=created_at.desc&limit=200`, { headers: hdrs() })
+      ]);
+      if (mr.ok) state.mistakes = await mr.json();
+      if (br.ok) state.bookmarks = await br.json();
+    } catch (e) {}
   } else {
-    document.getElementById("tabBookmarks").classList.add("active");
-    showOnly("bookmarksView"); renderBookmarks();
+    state.mistakes = readLS(LS_MISTAKES, []);
+    state.bookmarks = readLS(LS_BOOKMARKS, []);
   }
+  updateCounts();
 }
 
 function renderCategories() {
@@ -559,75 +660,79 @@ function renderCategories() {
     `<button class="cat-pill ${state.activeCategory === c ? 'active' : ''}" onclick="setCategory('${escAttr(c)}')">${esc(c)}</button>`
   ).join("");
 }
-
-function setCategory(cat) { state.activeCategory = cat; renderCategories(); renderExams(); }
+function setCategory(c) { state.activeCategory = c; renderCategories(); renderExams(); }
 
 async function loadExams() {
-  const box = document.getElementById("examList");
-  if (!SUPABASE_KEY || SUPABASE_KEY.indexOf("PASTE_") === 0) {
-    box.innerHTML = `<div class="card"><p class="err" style="margin:0;">App is not connected yet. Paste your Supabase Publishable/anon key into <code>index.html</code>.</p></div>`;
-    renderCategories(); return;
-  }
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/exams?is_published=eq.true&order=created_at.desc`, { headers: hdrs() });
-  if (!res.ok) throw new Error("Unable to load exams. Please try again later.");
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_exams_with_counts`, {
+    method: "POST", headers: hdrs(), body: "{}"
+  });
+  if (!res.ok) throw new Error("Unable to load exams.");
   state.exams = await res.json();
   renderCategories();
   renderExams();
+  updateCounts();
 }
 
 function renderExams() {
   const box = document.getElementById("examList");
-  const filtered = state.activeCategory === "All"
-    ? state.exams
-    : state.exams.filter(e => (e.category || "").toLowerCase() === state.activeCategory.toLowerCase());
+  const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+  const filtered = state.exams.filter(e => {
+    const catOk = state.activeCategory === "All" || (e.category || "").toLowerCase() === state.activeCategory.toLowerCase();
+    const qOk = !q || (e.title || "").toLowerCase().includes(q) || (e.category || "").toLowerCase().includes(q);
+    return catOk && qOk;
+  });
   if (!filtered.length) {
-    box.innerHTML = `<div class="card"><p class="sub" style="margin:0;">No exams found in <strong>${esc(state.activeCategory)}</strong> yet.</p></div>`;
+    box.innerHTML = `<div class="card"><p class="sub" style="margin:0;">No matching exams found.</p></div>`;
     return;
   }
   const pro = isProActive();
   box.innerHTML = filtered.map(e => {
     const locked = !!e.is_premium && !pro;
+    const qc = e.q_count != null ? `${e.q_count} Qs • ` : "";
     return `
       <div class="exam-item ${e.is_premium ? 'pro-card' : ''}">
         <div>
-          <div style="margin-bottom:5px;">
+          <div>
             <span class="badge">${esc(e.category)}</span>
             ${e.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
-            <span class="badge red">-${e.negative_mark} / wrong</span>
+            <span class="badge red">-${e.negative_mark}</span>
           </div>
-          <div style="font-size:16px;font-weight:700;">${esc(e.title)}</div>
-          <div style="font-size:12.5px;color:#64748B;">Duration: ${e.duration_minutes} min</div>
+          <div class="exam-title">${esc(e.title)}</div>
+          <div class="exam-meta">${qc}${e.duration_minutes} min</div>
         </div>
         <div class="row">
-          <button class="btn ghost" onclick="viewBoard('${e.id}','${escAttr(e.title)}')">Leaderboard</button>
+          <button class="btn ghost sm" onclick="viewBoard('${e.id}','${escAttr(e.title)}')">Ranking</button>
           ${locked
-            ? `<button class="btn amber" onclick="handleLockedClick()">🔒 Unlock Pro</button>`
-            : `<button class="btn" onclick="startExam('${e.id}')">Start Exam</button>`}
+            ? `<button class="btn amber sm" onclick="handleLockedClick()">🔒 Unlock Pro</button>`
+            : `<button class="btn sm" onclick="requestStartExam('${e.id}')">Start Exam</button>`}
         </div>
       </div>
     `;
   }).join("");
 }
 
-function handleLockedClick() {
-  if (!state.profile) { openAuthModal(); return; }
-  openUpgradeModal();
+function handleLockedClick() { if (!state.profile) openAuthModal(); else openUpgradeModal(); }
+
+function requestStartExam(examId) {
+  const savedName = (state.profile && state.profile.full_name) || (function(){try{return localStorage.getItem(LS_NAME)||""}catch(e){return ""}})();
+  if (savedName) { startExam(examId, savedName); return; }
+  state.pendingExamId = examId;
+  document.getElementById("nameModalMsg").textContent = "";
+  document.getElementById("modalNameInput").value = "";
+  document.getElementById("nameModal").classList.remove("hidden");
+  setTimeout(() => document.getElementById("modalNameInput").focus(), 50);
+}
+function closeNameModal() { document.getElementById("nameModal").classList.add("hidden"); }
+function confirmStartExam() {
+  const nm = document.getElementById("modalNameInput").value.trim();
+  if (!nm) { document.getElementById("nameModalMsg").textContent = "Please enter your name."; return; }
+  try { localStorage.setItem(LS_NAME, nm); } catch (e) {}
+  closeNameModal();
+  if (state.pendingExamId) startExam(state.pendingExamId, nm);
 }
 
-function toggleBookmark(item) {
-  let list = readLS(LS_BOOKMARKS, []);
-  const idx = list.findIndex(x => x.question_text === item.question_text);
-  if (idx >= 0) list.splice(idx, 1); else list.unshift(item);
-  writeLS(LS_BOOKMARKS, list);
-  updateCounts();
-}
-function isBookmarked(qText) { return readLS(LS_BOOKMARKS, []).some(x => x.question_text === qText); }
-
-async function startExam(examId) {
-  const name = document.getElementById("studentName").value.trim();
+async function startExam(examId, studentName) {
   const msg = document.getElementById("homeMsg");
-  if (!name) { msg.textContent = "Please enter your name first."; return; }
-  try { localStorage.setItem(LS_NAME, name); } catch (e) {}
   msg.textContent = "";
   const exam = state.exams.find(x => x.id === examId);
   if (!exam) return;
@@ -641,8 +746,9 @@ async function startExam(examId) {
     }
     state.activeExam = exam;
     state.answers = {};
+    state.activeStudentName = studentName;
     document.getElementById("activeTitle").textContent = exam.title;
-    document.getElementById("activeMeta").textContent = `${exam.category} • ${state.questions.length} Qs • Negative: -${exam.negative_mark}`;
+    document.getElementById("activeMeta").textContent = `${exam.category} • ${state.questions.length} Qs • -${exam.negative_mark}`;
     renderQuestions();
     state.secondsLeft = (exam.duration_minutes || 5) * 60;
     startTimer();
@@ -651,9 +757,40 @@ async function startExam(examId) {
   } catch (e) { msg.textContent = e.message; }
 }
 
+function isBookmarked(qText) { return state.bookmarks.some(x => x.question_text === qText); }
+async function bmFromExam(idx) {
+  const q = state.questions[idx]; if (!q) return;
+  const existingIdx = state.bookmarks.findIndex(x => x.question_text === q.question_text);
+  if (existingIdx >= 0) {
+    const rem = state.bookmarks.splice(existingIdx, 1)[0];
+    if (state.profile && rem.id) {
+      fetch(`${SUPABASE_URL}/rest/v1/student_bookmarks?id=eq.${rem.id}`, { method: "DELETE", headers: hdrs() }).catch(()=>{});
+    } else { writeLS(LS_BOOKMARKS, state.bookmarks); }
+  } else {
+    const item = {
+      category: state.activeExam ? state.activeExam.category : "General",
+      exam_title: state.activeExam ? state.activeExam.title : "",
+      question_text: q.question_text, option_a: q.option_a, option_b: q.option_b, option_c: q.option_c, option_d: q.option_d
+    };
+    if (state.profile && state.session) {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/student_bookmarks`, {
+          method: "POST", headers: { ...hdrs(), "Prefer": "return=representation" },
+          body: JSON.stringify({ ...item, user_id: state.session.user.id })
+        });
+        if (res.ok) { const saved = await res.json(); if (saved[0]) state.bookmarks.unshift(saved[0]); }
+      } catch (e) {}
+    } else {
+      state.bookmarks.unshift(item);
+      writeLS(LS_BOOKMARKS, state.bookmarks);
+    }
+  }
+  updateCounts();
+  renderQuestions();
+}
+
 function renderQuestions() {
-  const box = document.getElementById("questionBox");
-  box.innerHTML = state.questions.map((q, idx) => {
+  document.getElementById("questionBox").innerHTML = state.questions.map((q, idx) => {
     const opts = [["A", q.option_a], ["B", q.option_b], ["C", q.option_c], ["D", q.option_d]];
     const saved = isBookmarked(q.question_text);
     return `
@@ -664,27 +801,14 @@ function renderQuestions() {
         </div>
         ${opts.map(([k, txt]) => `
           <div class="opt ${state.answers[q.id] === k ? 'selected' : ''}" onclick="pick('${q.id}','${k}')">
-            <span class="opt-key">${k}</span>
-            <span>${esc(txt)}</span>
+            <span class="opt-key">${k}</span><span>${esc(txt)}</span>
           </div>
         `).join("")}
       </div>
     `;
   }).join("");
 }
-
-function bmFromExam(idx) {
-  const q = state.questions[idx];
-  if (!q) return;
-  toggleBookmark({
-    category: state.activeExam ? state.activeExam.category : "General",
-    exam_title: state.activeExam ? state.activeExam.title : "",
-    question_text: q.question_text, option_a: q.option_a, option_b: q.option_b, option_c: q.option_c, option_d: q.option_d,
-    saved_at: new Date().toISOString()
-  });
-  renderQuestions();
-}
-function pick(qid, key) { state.answers[qid] = key; renderQuestions(); }
+function pick(qid, k) { state.answers[qid] = k; renderQuestions(); }
 
 function startTimer() {
   stopTimer(); updateTimerUI();
@@ -703,19 +827,28 @@ function updateTimerUI() {
 }
 function cancelExam() { stopTimer(); switchTab("exams"); }
 
-function saveMistakesToBook(exam, mistakes) {
+async function saveMistakesToBook(exam, mistakes) {
   if (!mistakes || !mistakes.length) return;
-  let book = readLS(LS_MISTAKES, []);
-  mistakes.forEach(m => {
-    if (!book.some(x => x.question_text === m.question_text)) {
-      book.unshift({
-        category: exam.category || "General", exam_title: exam.title || "",
-        question_text: m.question_text, selected: m.selected, correct_option: m.correct_option,
-        explanation: m.explanation || "", saved_at: new Date().toISOString()
-      });
+  for (const m of mistakes) {
+    if (state.mistakes.some(x => x.question_text === m.question_text)) continue;
+    const item = {
+      category: exam.category || "General", exam_title: exam.title || "",
+      question_text: m.question_text, selected: m.selected,
+      correct_option: m.correct_option, explanation: m.explanation || ""
+    };
+    if (state.profile && state.session) {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/student_mistakes`, {
+          method: "POST", headers: { ...hdrs(), "Prefer": "return=representation" },
+          body: JSON.stringify({ ...item, user_id: state.session.user.id })
+        });
+        if (res.ok) { const rows = await res.json(); if (rows[0]) state.mistakes.unshift(rows[0]); }
+      } catch (e) {}
+    } else {
+      state.mistakes.unshift(item);
     }
-  });
-  writeLS(LS_MISTAKES, book.slice(0, 300));
+  }
+  if (!state.profile) writeLS(LS_MISTAKES, state.mistakes.slice(0, 300));
   updateCounts();
 }
 
@@ -725,41 +858,29 @@ async function submitExam() {
   const msg = document.getElementById("examMsg");
   btn.disabled = true; btn.textContent = "Grading..."; msg.textContent = "";
   try {
+    const nm = state.activeStudentName || (function(){try{return localStorage.getItem(LS_NAME)||"Student"}catch(e){return "Student"}})();
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_exam`, {
       method: "POST", headers: hdrs(),
-      body: JSON.stringify({
-        p_exam_id: state.activeExam.id,
-        p_student_name: (function(){ try { return localStorage.getItem(LS_NAME); } catch (e) { return null; } })() || "Student",
-        p_answers: state.answers
-      })
+      body: JSON.stringify({ p_exam_id: state.activeExam.id, p_student_name: nm, p_answers: state.answers })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || "Grading failed");
-    saveMistakesToBook(state.activeExam, data.mistakes);
-    document.getElementById("resSub").textContent = `${state.activeExam.title} • Negative: -${data.negative_mark} / wrong`;
+    bumpStreak();
+    await saveMistakesToBook(state.activeExam, data.mistakes);
+    document.getElementById("resSub").textContent = `${state.activeExam.title} • -${data.negative_mark} / wrong`;
     document.getElementById("resScore").textContent = data.score;
     document.getElementById("resCorrect").textContent = data.correct_count;
     document.getElementById("resWrong").textContent = data.wrong_count;
     const lost = (Number(data.wrong_count || 0) * Number(data.negative_mark || 0)).toFixed(2);
+    state.lastResultText = `I scored ${data.score} (${data.correct_count} right, ${data.wrong_count} wrong) on "${state.activeExam.title}" at Orchid Exam Prep!\nTry it free: https://almueed01.github.io/orchid-exam-prep/`;
     const negBox = document.getElementById("negLossBox");
     if (Number(lost) > 0) {
       negBox.textContent = `Negative-mark loss: -${lost} marks lost due to ${data.wrong_count} wrong answer(s).`;
       negBox.classList.remove("hidden");
-    } else {
-      negBox.classList.add("hidden");
-    }
-    const mBox = document.getElementById("mistakeBox");
-    if (!data.mistakes || !data.mistakes.length) {
-      mBox.innerHTML = `<div class="ok">No mistakes recorded! Great job.</div>`;
-    } else {
-      mBox.innerHTML = data.mistakes.map(m => `
-        <div class="mistake">
-          <strong>${esc(m.question_text)}</strong><br>
-          Your answer: <strong>${esc(m.selected)}</strong> • Correct: <strong style="color:#059669;">${esc(m.correct_option)}</strong>
-          ${m.explanation ? `<div style="margin-top:4px;color:#475569;">${esc(m.explanation)}</div>` : ""}
-        </div>
-      `).join("");
-    }
+    } else negBox.classList.add("hidden");
+    document.getElementById("mistakeBox").innerHTML = (!data.mistakes || !data.mistakes.length)
+      ? `<div class="ok">No mistakes recorded! Great job.</div>`
+      : data.mistakes.map(m => `<div class="mistake"><strong>${esc(m.question_text)}</strong><br>Yours: <strong>${esc(m.selected)}</strong> • Correct: <strong style="color:#059669;">${esc(m.correct_option)}</strong>${m.explanation ? `<div style="margin-top:4px;opacity:0.85;">${esc(m.explanation)}</div>` : ""}</div>`).join("");
     showOnly("resultView");
     window.scrollTo({ top: 0, behavior: "smooth" });
     await loadLeaderboard(state.activeExam.id);
@@ -767,21 +888,31 @@ async function submitExam() {
   finally { btn.disabled = false; btn.textContent = "Submit Exam"; }
 }
 
+function shareResult() {
+  if (!state.lastResultText) return;
+  if (navigator.share) {
+    navigator.share({ title: "Orchid Exam Prep Result", text: state.lastResultText }).catch(()=>{});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(state.lastResultText).then(() => alert("Result copied! Paste in WhatsApp or Facebook."));
+  }
+}
+
 function renderSavedMistakes() {
-  const book = readLS(LS_MISTAKES, []);
   const weakBox = document.getElementById("weakTopics");
   const listBox = document.getElementById("savedMistakeList");
-  if (!book.length) {
+  const rBtn = document.getElementById("retakeBtn");
+  rBtn.classList.toggle("hidden", !state.mistakes.length);
+  if (!state.mistakes.length) {
     weakBox.innerHTML = "";
-    listBox.innerHTML = `<div class="card"><p class="sub" style="margin:0;">Your Mistake Book is empty. Wrong answers from exams will appear here automatically.</p></div>`;
+    listBox.innerHTML = `<div class="card"><p class="sub" style="margin:0;">Your Mistake Book is empty. Wrong answers from exams appear here automatically.</p></div>`;
     return;
   }
   const counts = {};
-  book.forEach(m => { const c = m.category || "General"; counts[c] = (counts[c] || 0) + 1; });
+  state.mistakes.forEach(m => { const c = m.category || "General"; counts[c] = (counts[c] || 0) + 1; });
   weakBox.innerHTML = Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([c,n]) =>
     `<span class="badge red">${esc(c)}: ${n} weak</span>`
   ).join("");
-  listBox.innerHTML = book.map((m, i) => `
+  listBox.innerHTML = state.mistakes.map((m, i) => `
     <div class="card" style="padding:14px;">
       <div class="row" style="justify-content:space-between;margin-bottom:6px;">
         <span class="badge">${esc(m.category)}</span>
@@ -789,37 +920,86 @@ function renderSavedMistakes() {
       </div>
       <div class="mistake" style="margin:0;">
         <strong>${esc(m.question_text)}</strong><br>
-        Your answer: <strong>${esc(m.selected)}</strong> • Correct: <strong style="color:#059669;">${esc(m.correct_option)}</strong>
-        ${m.explanation ? `<div style="margin-top:4px;color:#475569;">${esc(m.explanation)}</div>` : ""}
+        Yours: <strong>${esc(m.selected)}</strong> • Correct: <strong style="color:#059669;">${esc(m.correct_option)}</strong>
+        ${m.explanation ? `<div style="margin-top:4px;opacity:0.85;">${esc(m.explanation)}</div>` : ""}
       </div>
     </div>
   `).join("");
 }
-function removeMistake(i) { const b = readLS(LS_MISTAKES, []); b.splice(i,1); writeLS(LS_MISTAKES,b); updateCounts(); renderSavedMistakes(); }
-function clearMistakes() { if (!confirm("Clear all saved mistakes?")) return; writeLS(LS_MISTAKES,[]); updateCounts(); renderSavedMistakes(); }
+
+function startMistakeQuiz() {
+  if (!state.mistakes.length) return;
+  document.getElementById("mqBox").innerHTML = state.mistakes.map((m, i) => `
+    <div class="q-card" id="mqc-${i}">
+      <div class="badge" style="margin-bottom:6px;">${esc(m.category)}</div>
+      <div class="q-title" style="margin-bottom:10px;">${i + 1}. ${esc(m.question_text)}</div>
+      <div class="row">
+        ${["A","B","C","D"].map(k => `<button class="btn ghost sm" onclick="checkMQ(${i},'${k}','${escAttr(m.correct_option)}')">Option ${k}</button>`).join("")}
+      </div>
+      <div id="mqres-${i}" style="margin-top:8px;font-size:13px;"></div>
+    </div>
+  `).join("");
+  showOnly("mistakeQuizView");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function checkMQ(i, picked, correct) {
+  const m = state.mistakes[i];
+  const el = document.getElementById("mqres-" + i);
+  if (picked === correct) {
+    el.innerHTML = `<span class="ok">✓ Correct! (${esc(correct)})</span>${m && m.explanation ? `<div style="margin-top:3px;opacity:0.85;">${esc(m.explanation)}</div>` : ""}`;
+  } else {
+    el.innerHTML = `<span class="err">✗ Wrong. Correct answer is <strong>${esc(correct)}</strong>.</span>${m && m.explanation ? `<div style="margin-top:3px;opacity:0.85;">${esc(m.explanation)}</div>` : ""}`;
+  }
+}
+
+async function removeMistake(i) {
+  const rem = state.mistakes.splice(i, 1)[0];
+  if (state.profile && rem && rem.id) {
+    await fetch(`${SUPABASE_URL}/rest/v1/student_mistakes?id=eq.${rem.id}`, { method: "DELETE", headers: hdrs() }).catch(()=>{});
+  } else writeLS(LS_MISTAKES, state.mistakes);
+  updateCounts(); renderSavedMistakes();
+}
+async function clearMistakes() {
+  if (!confirm("Clear all saved mistakes?")) return;
+  if (state.profile && state.session) {
+    await fetch(`${SUPABASE_URL}/rest/v1/student_mistakes?user_id=eq.${state.session.user.id}`, { method: "DELETE", headers: hdrs() }).catch(()=>{});
+  }
+  state.mistakes = []; writeLS(LS_MISTAKES, []); updateCounts(); renderSavedMistakes();
+}
 
 function renderBookmarks() {
-  const list = readLS(LS_BOOKMARKS, []);
   const box = document.getElementById("bookmarkList");
-  if (!list.length) {
+  if (!state.bookmarks.length) {
     box.innerHTML = `<div class="card"><p class="sub" style="margin:0;">No bookmarked questions yet. Tap <strong>☆ Save</strong> during any exam.</p></div>`;
     return;
   }
-  box.innerHTML = list.map((b, i) => `
+  box.innerHTML = state.bookmarks.map((b, i) => `
     <div class="card" style="padding:14px;">
       <div class="row" style="justify-content:space-between;margin-bottom:6px;">
         <span class="badge">${esc(b.category)}</span>
         <button class="btn ghost sm" onclick="removeBookmark(${i})">Remove</button>
       </div>
-      <div class="bookmark-item" style="margin:0;">
+      <div class="bookmark-item">
         <strong>${esc(b.question_text)}</strong>
-        ${b.option_a ? `<div style="margin-top:6px;font-size:12.5px;color:#475569;">A) ${esc(b.option_a)} &nbsp; B) ${esc(b.option_b)} &nbsp; C) ${esc(b.option_c)} &nbsp; D) ${esc(b.option_d)}</div>` : ""}
+        ${b.option_a ? `<div style="margin-top:6px;font-size:12.5px;opacity:0.85;">A) ${esc(b.option_a)} &nbsp; B) ${esc(b.option_b)} &nbsp; C) ${esc(b.option_c)} &nbsp; D) ${esc(b.option_d)}</div>` : ""}
       </div>
     </div>
   `).join("");
 }
-function removeBookmark(i) { const l = readLS(LS_BOOKMARKS, []); l.splice(i,1); writeLS(LS_BOOKMARKS,l); updateCounts(); renderBookmarks(); }
-function clearBookmarks() { if (!confirm("Clear all bookmarked questions?")) return; writeLS(LS_BOOKMARKS,[]); updateCounts(); renderBookmarks(); }
+async function removeBookmark(i) {
+  const rem = state.bookmarks.splice(i, 1)[0];
+  if (state.profile && rem && rem.id) {
+    await fetch(`${SUPABASE_URL}/rest/v1/student_bookmarks?id=eq.${rem.id}`, { method: "DELETE", headers: hdrs() }).catch(()=>{});
+  } else writeLS(LS_BOOKMARKS, state.bookmarks);
+  updateCounts(); renderBookmarks();
+}
+async function clearBookmarks() {
+  if (!confirm("Clear all bookmarked questions?")) return;
+  if (state.profile && state.session) {
+    await fetch(`${SUPABASE_URL}/rest/v1/student_bookmarks?user_id=eq.${state.session.user.id}`, { method: "DELETE", headers: hdrs() }).catch(()=>{});
+  }
+  state.bookmarks = []; writeLS(LS_BOOKMARKS, []); updateCounts(); renderBookmarks();
+}
 
 async function viewBoard(examId, title) {
   document.getElementById("resSub").textContent = title;
@@ -832,7 +1012,6 @@ async function viewBoard(examId, title) {
   window.scrollTo({ top: 0, behavior: "smooth" });
   await loadLeaderboard(examId);
 }
-
 async function loadLeaderboard(examId) {
   const box = document.getElementById("leaderBox");
   box.innerHTML = `<p class="sub" style="margin:0;">Loading leaderboard...</p>`;
@@ -844,22 +1023,24 @@ async function loadLeaderboard(examId) {
     if (!Array.isArray(rows) || !rows.length) {
       box.innerHTML = `<p class="sub" style="margin:0;">No submissions yet.</p>`; return;
     }
-    box.innerHTML = `<table><thead><tr><th>#</th><th>Student</th><th>Score</th><th>Correct</th><th>Wrong</th></tr></thead><tbody>${
+    box.innerHTML = `<table><thead><tr><th>#</th><th>Student</th><th>Score</th><th>Right</th><th>Wrong</th></tr></thead><tbody>${
       rows.map((r,i) => `<tr><td>${i+1}</td><td>${esc(r.student_name)}</td><td><strong>${r.score}</strong></td><td>${r.correct_count}</td><td>${r.wrong_count}</td></tr>`).join("")
     }</tbody></table>`;
   } catch (e) { box.innerHTML = `<p class="err" style="margin:0;">Failed to load leaderboard.</p>`; }
 }
 
 function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
-function escAttr(s) { return String(s || "").replace(/'/g, "\'"); }
+function escAttr(s) { return String(s || "").replace(/'/g, "\\'"); }
 
-try { document.getElementById("studentName").value = localStorage.getItem(LS_NAME) || ""; } catch (e) {}
+applyDark();
+renderStreak();
 state.session = readLS(LS_SESSION, null);
-updateCounts();
 renderAccountUI();
-loadProfile().then(() => loadExams()).catch(e => {
-  document.getElementById("examList").innerHTML = `<div class="card"><p class="err" style="margin:0;">${esc(e.message)}</p></div>`;
-});
+loadProfile()
+  .then(() => Promise.all([loadSyncedData(), loadExams()]))
+  .catch(e => {
+    document.getElementById("examList").innerHTML = `<div class="card"><p class="err" style="margin:0;">${esc(e.message)}</p></div>`;
+  });
 </script>
 </body>
 </html>
