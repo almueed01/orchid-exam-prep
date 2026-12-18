@@ -365,7 +365,7 @@
       <h1>Practice Real Job Exams.<br>Fix Every Mistake.</h1>
       <p>Built exclusively for BCS, Bank, Primary &amp; NTRCA candidates. No long video lectures—just focused timed MCQ tests, Mistake Book, and live rankings.</p>
       <div class="landing-cta">
-        <button class="btn emerald" style="padding:11px 22px;font-size:14px;" onclick="tryFreeDemo()">Try Free Demo Exam</button>
+        <button class="btn emerald" style="padding:11px 22px;font-size:14px;" onclick="tryFreeDemo()">Start Free Exam (2/day)</button>
         <button class="btn" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);padding:11px 22px;font-size:14px;" onclick="openAuthModal()">Sign In / Enroll Free</button>
       </div>
     </div>
@@ -463,6 +463,27 @@
       <button class="desk-tab" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
       <button class="desk-tab" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book (<span id="mbCountD">0</span>)</button>
       <button class="desk-tab" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks (<span id="bmCountD">0</span>)</button>
+    </div>
+
+    <!-- Free Random Quality-Check Exam Card (2/day, Login-tracked, FREE Question Bank) -->
+    <div class="card" id="freeTrialCard" style="border:1.5px solid #10B981;background:linear-gradient(135deg,rgba(16,185,129,0.08),rgba(59,130,246,0.06));margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+            <span class="badge green">🎁 FREE RANDOM</span>
+            <span class="badge" id="freeQuotaBadge">2 / 2 left today</span>
+          </div>
+          <h2 style="margin:2px 0 4px;font-size:17px;">Quick Free Quality-Check Exam</h2>
+          <p class="sub" style="margin:0;">Up to <strong>20 shuffled questions</strong> &bull; <strong>12 min</strong> from our FREE Question Bank. New random set every time (resets midnight BD time).</p>
+        </div>
+      </div>
+      <div class="filter-row" style="margin-top:10px;align-items:center;">
+        <select id="freeCatSel" class="filter-sel" style="flex:1;min-width:180px;">
+          <option value="All">All FREE Subjects</option>
+        </select>
+        <button class="btn emerald" id="freeStartBtn" onclick="beginFreeRandomExam()">Start Free Exam (20 Qs)</button>
+      </div>
+      <div id="freeTrialMsg" class="err" style="margin-top:6px;"></div>
     </div>
 
     <div class="toolbar">
@@ -1028,7 +1049,7 @@ function updateCounts() {
 function switchTab(tab) {
   stopTimer();
   document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-  if (tab === "exams") { showOnly("homeView"); renderExams(); }
+  if (tab === "exams") { showOnly("homeView"); renderExams(); loadFreeExamCard(); }
   else if (tab === "mega") { showOnly("megaView"); renderMegaExams(); }
   else if (tab === "custom") { showOnly("customView"); loadBankSummary(); }
   else if (tab === "mistakes") { showOnly("mistakesView"); renderSavedMistakes(); }
@@ -1093,6 +1114,7 @@ async function loadExams() {
   renderCategories();
   renderExams();
   updateCounts();
+  loadFreeExamCard();
 }
 
 
@@ -1114,7 +1136,7 @@ function renderExamCardHTML(e, pro) {
           <span class="badge red">-${e.negative_mark}</span>
         </div>
         <div class="exam-title">${esc(e.title)}</div>
-        <div class="exam-meta">${qc}${e.duration_minutes} min &bull; 👥 ${e.total_attempts || 0} attempted</div>
+        <div class="exam-meta">${qc}${e.duration_minutes} min &bull; ${(Number(e.total_attempts || 0) >= 20) ? `👥 ${e.total_attempts} attempted` : `✨ Open Now`}</div>
       </div>
       <div class="row">
         <button class="btn ghost sm" onclick="viewBoard('${e.id}','${escAttr(e.title)}')">Ranking</button>
@@ -1172,7 +1194,7 @@ function renderExams() {
             <span class="badge red">-${e.negative_mark}</span>
           </div>
           <div class="exam-title">${esc(e.title)}</div>
-          <div class="exam-meta">${qc}${e.duration_minutes} min &bull; 👥 ${e.total_attempts || 0} attempted</div>
+          <div class="exam-meta">${qc}${e.duration_minutes} min &bull; ${(Number(e.total_attempts || 0) >= 20) ? `👥 ${e.total_attempts} attempted` : `✨ Open Now`}</div>
         </div>
         <div class="row">
           <button class="btn ghost sm" onclick="viewBoard('${e.id}','${escAttr(e.title)}')">Ranking</button>
@@ -1188,6 +1210,13 @@ function renderExams() {
 function handleLockedClick() { if (!state.profile) openAuthModal(); else openUpgradeModal(); }
 
 function requestStartExam(examId) {
+  const ex = state.exams.find(x => x.id === examId);
+  if (ex && isMegaExam(ex) && !state.profile) {
+    openAuthModal();
+    document.getElementById("authMsg").className = "sub";
+    document.getElementById("authMsg").textContent = "Please sign in first to join Weekly Mega exams & ranking.";
+    return;
+  }
   const savedName = (state.profile && state.profile.full_name) || (function(){try{return localStorage.getItem(LS_NAME)||""}catch(e){return ""}})();
   if (savedName) { startExam(examId, savedName); return; }
   state.pendingExamId = examId;
@@ -1252,6 +1281,136 @@ function updateCustomSummary() {
   const mins = Math.max(1, Math.round((ceCount * 36) / 60));
   const neg = Number(document.getElementById("ceNeg").value || 0.5).toFixed(2);
   document.getElementById("ceSummary").textContent = `${ceCount} Questions • ${mins} min (BCS Timer) • -${neg} negative • Shuffled`;
+}
+
+
+let freeExamStatus = { logged_in: false, used: 0, limit: 2, remaining: 2, free_q_count: 0 };
+
+async function loadFreeExamCard() {
+  const card = document.getElementById("freeTrialCard");
+  const badge = document.getElementById("freeQuotaBadge");
+  const sel = document.getElementById("freeCatSel");
+  const btn = document.getElementById("freeStartBtn");
+  const msg = document.getElementById("freeTrialMsg");
+  if (!card || !badge || !sel || !btn) return;
+  try {
+    const [stRes, bkRes] = await Promise.all([
+      fetch(`${SUPABASE_URL}/rest/v1/rpc/get_free_exam_status`, { method: "POST", headers: hdrs(), body: "{}" }),
+      fetch(`${SUPABASE_URL}/rest/v1/rpc/get_bank_summary`, { method: "POST", headers: hdrs(), body: "{}" })
+    ]);
+    if (stRes.ok) {
+      freeExamStatus = await stRes.json();
+    }
+    if (bkRes.ok) {
+      const rows = await bkRes.json();
+      const freeRows = (rows || []).filter(r => r.is_enabled && !r.is_premium && Number(r.q_count) > 0);
+      const totalFree = freeRows.reduce((s, r) => s + Number(r.q_count || 0), 0);
+      if (freeRows.length) {
+        sel.innerHTML = `<option value="All">All FREE Subjects (${totalFree} Qs pool)</option>`
+          + freeRows.map(r => `<option value="${escAttr(r.category)}">${esc(r.category)} (${r.q_count} Qs)</option>`).join("");
+        sel.disabled = false;
+      } else {
+        sel.innerHTML = `<option value="">No FREE bank subjects enabled yet</option>`;
+        sel.disabled = true;
+      }
+    }
+    const pro = isProActive();
+    if (pro) {
+      badge.textContent = "★ PRO Unlimited";
+      badge.className = "badge gold";
+      btn.textContent = "Open Custom Builder";
+      btn.className = "btn amber";
+      btn.onclick = () => switchTab("custom");
+      msg.textContent = "";
+    } else if (!state.profile) {
+      badge.textContent = "Sign in • 2 free / day";
+      badge.className = "badge";
+      btn.textContent = "Sign In & Start Free Exam";
+      btn.className = "btn emerald";
+      btn.onclick = beginFreeRandomExam;
+      msg.textContent = "";
+    } else if (Number(freeExamStatus.remaining || 0) <= 0) {
+      badge.textContent = `0 / ${freeExamStatus.limit || 2} left today`;
+      badge.className = "badge red";
+      btn.textContent = "Unlock Pro (৳49/mo)";
+      btn.className = "btn amber";
+      btn.onclick = () => handleLockedClick();
+      msg.textContent = "Daily free limit reached (2/2). Resets at 12:00 AM BD time.";
+    } else {
+      badge.textContent = `${freeExamStatus.remaining} / ${freeExamStatus.limit || 2} left today`;
+      badge.className = "badge green";
+      btn.textContent = "Start Free Exam (20 Qs)";
+      btn.className = "btn emerald";
+      btn.onclick = beginFreeRandomExam;
+      msg.textContent = "";
+    }
+  } catch (e) {
+    if (msg) msg.textContent = "";
+  }
+}
+
+async function beginFreeRandomExam() {
+  const msg = document.getElementById("freeTrialMsg");
+  if (!state.profile) {
+    openAuthModal();
+    const am = document.getElementById("authMsg");
+    if (am) {
+      am.className = "sub";
+      am.textContent = "Sign in free to start your 2 daily random exams (prevents spam & tracks your Mistake Book).";
+    }
+    return;
+  }
+  const cat = (document.getElementById("freeCatSel") && document.getElementById("freeCatSel").value) || "All";
+  if (!cat) {
+    msg.textContent = "No FREE Question Bank subjects are enabled yet.";
+    return;
+  }
+  msg.textContent = "Picking random questions from Question Bank...";
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/start_free_random_exam`, {
+      method: "POST", headers: hdrs(),
+      body: JSON.stringify({ p_category: cat })
+    });
+    const rows = await res.json();
+    if (!res.ok) {
+      const m = (rows && rows.message) || "Could not start free random exam.";
+      if (m.toLowerCase().includes("limit")) {
+        msg.textContent = m;
+        loadFreeExamCard();
+        return;
+      }
+      throw new Error(m);
+    }
+    if (!Array.isArray(rows) || !rows.length) {
+      msg.textContent = "No FREE questions available in this subject yet.";
+      return;
+    }
+    msg.textContent = "";
+    const mins = Math.max(1, Math.round((rows.length * 36) / 60));
+    const neg = 0.50;
+    state.isCustomExam = true;
+    state.customNeg = neg;
+    state.activeExam = {
+      id: "free_random",
+      title: cat === "All" ? "Free Random Quality-Check Exam" : `Free Random: ${cat}`,
+      category: cat,
+      duration_minutes: mins,
+      negative_mark: neg
+    };
+    state.questions = rows;
+    state.answers = {};
+    state.confidence = {};
+    document.getElementById("activeTitle").textContent = state.activeExam.title;
+    document.getElementById("activeMeta").textContent = `${rows.length} Qs • ${mins} min • Shuffled • -${neg}`;
+    renderQuestions();
+    state.secondsLeft = mins * 60;
+    startTimer();
+    showOnly("examView");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    loadFreeExamCard();
+  } catch (e) {
+    msg.textContent = e.message;
+  }
 }
 
 async function beginCustomExam() {
@@ -1320,6 +1479,9 @@ async function startExam(examId, studentName) {
     state.answers = {};
     state.confidence = {};
     state.activeStudentName = studentName;
+    fetch(`${SUPABASE_URL}/rest/v1/rpc/start_exam_session`, {
+      method: "POST", headers: hdrs(), body: JSON.stringify({ p_exam_id: examId })
+    }).catch(() => {});
     document.getElementById("activeTitle").textContent = exam.title;
     document.getElementById("activeMeta").textContent = `${exam.category} • ${state.questions.length} Qs • Shuffled • -${exam.negative_mark}`;
     renderQuestions();
@@ -1709,7 +1871,7 @@ async function loadLeaderboard(examId) {
     if (!Array.isArray(rows) || !rows.length) {
       box.innerHTML = `<p class="sub" style="margin:0;">No submissions yet.</p>`; return;
     }
-    box.innerHTML = `<p class="sub" style="margin-bottom:6px;">Showing Top ${rows.length} of <strong>${totalAtt}</strong> total attempt(s)</p><table><thead><tr><th>#</th><th>Student</th><th>Score</th><th>Right</th><th>Wrong</th></tr></thead><tbody>${
+    box.innerHTML = `<p class="sub" style="margin-bottom:6px;">${Number(totalAtt) >= 20 ? `Showing Top ${rows.length} of <strong>${totalAtt}</strong> total attempt(s)` : `Live Merit Ranking (Top ${rows.length})`}</p><table><thead><tr><th>#</th><th>Student</th><th>Score</th><th>Right</th><th>Wrong</th></tr></thead><tbody>${
       rows.map((r,i) => `<tr><td>${i+1}</td><td>${esc(r.student_name)}</td><td><strong>${r.score}</strong></td><td>${r.correct_count}</td><td>${r.wrong_count}</td></tr>`).join("")
     }</tbody></table>`;
   } catch (e) { box.innerHTML = `<p class="err" style="margin:0;">Failed to load leaderboard.</p>`; }

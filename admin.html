@@ -104,6 +104,7 @@
       <button class="adm-tab active" data-atab="sets" onclick="switchAdminTab('sets')">📋 Exam Sets</button>
       <button class="adm-tab" data-atab="build" onclick="switchAdminTab('build')">➕ Create &amp; Upload</button>
       <button class="adm-tab" data-atab="bank" onclick="switchAdminTab('bank')">🏦 Question Bank</button>
+      <button class="adm-tab" data-atab="results" onclick="switchAdminTab('results')">📊 Results</button>
       <button class="adm-tab" data-atab="pro" onclick="switchAdminTab('pro')">💎 Pro Users</button>
     </div>
 
@@ -207,6 +208,7 @@
       <div id="bulkBox" style="margin-top:12px;">
         <p class="sub" style="margin-bottom:4px;">One question per line using <strong>|</strong> separator:</p>
         <pre>Question | Option A | Option B | Option C | Option D | Correct(A/B/C/D) | Explanation (optional)</pre>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;"><label class="btn ghost sm" style="margin:0;cursor:pointer;">📄 Import Text PDF<input type="file" accept="application/pdf" style="display:none;" onchange="importPdfToBox(this,'bulkText','qMsg')"></label><span class="sub" style="margin:0;">Auto-extracts MCQs from text PDFs</span></div>
         <textarea id="bulkText" placeholder="Capital of Bangladesh? | Chittagong | Dhaka | Sylhet | Rajshahi | B | Dhaka is the capital."></textarea>
         <button class="btn emerald" onclick="uploadBulk()">Upload All Questions</button>
       </div>
@@ -285,10 +287,29 @@
           </div>
         </div>
         <p class="sub" style="margin:8px 0 4px;">Bulk paste (one per line): <strong>Question | A | B | C | D | Correct | Explanation</strong></p>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;"><label class="btn ghost sm" style="margin:0;cursor:pointer;">📄 Import Text PDF<input type="file" accept="application/pdf" style="display:none;" onchange="importPdfToBox(this,'bankBulk','bankMsg')"></label><span class="sub" style="margin:0;">Auto-extracts MCQs from text PDFs</span></div>
         <textarea id="bankBulk" placeholder="Capital of Bangladesh? | Chittagong | Dhaka | Sylhet | Rajshahi | B | Dhaka is the capital."></textarea>
         <div id="bankMsg"></div>
         <button class="btn emerald" onclick="uploadBankBulk()">Upload to Question Bank</button>
       </div>
+    </div>
+
+    <!-- Student Results Viewer -->
+    <div class="card hidden" id="sec-results">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin-bottom:2px;">Student Exam Results</h2>
+          <p class="sub" style="margin:0;">See who took each exam, their scores, and remove any spam submissions.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn ghost sm" onclick="cleanupOldLogs()">🧹 Cleanup Old Logs</button>
+          <button class="btn ghost sm" onclick="refreshResults()">↻ Refresh</button>
+        </div>
+      </div>
+      <div style="margin-top:10px;max-width:340px;">
+        <select id="resExamFilter" onchange="refreshResults()"><option value="">All Exams</option></select>
+      </div>
+      <div id="resultsTable" style="overflow-x:auto;margin-top:10px;"></div>
     </div>
 
     <!-- Student Pro Management -->
@@ -395,10 +416,11 @@ const ADM_CATS = ["All", "BCS", "Bank", "Primary", "NTRCA", "Bangla", "English",
 
 function switchAdminTab(tab) {
   document.querySelectorAll("[data-atab]").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
-  ["sets", "build", "bank", "pro"].forEach(id => {
+  ["sets", "build", "bank", "results", "pro"].forEach(id => {
     const el = document.getElementById("sec-" + id);
     if (el) el.classList.toggle("hidden", id !== tab);
   });
+  if (tab === "results") refreshResults();
 }
 
 function renderAdminCats() {
@@ -770,6 +792,111 @@ async function uploadBankBulk() {
     document.getElementById("bankBulk").value = "";
     await refreshBank();
   } catch (e) { msg.className = "err"; msg.textContent = e.message; }
+}
+
+
+async function refreshResults() {
+  const box = document.getElementById("resultsTable");
+  const filterSel = document.getElementById("resExamFilter");
+  if (!box) return;
+  if (filterSel && filterSel.options.length <= 1 && adminExamRows.length) {
+    filterSel.innerHTML = `<option value="">All Exams</option>` + adminExamRows.map(r => `<option value="${r.id}">${esc(r.title)}</option>`).join("");
+  }
+  const exId = filterSel && filterSel.value ? filterSel.value : null;
+  box.innerHTML = `<p class="sub">Loading results...</p>`;
+  try {
+    const rows = await rpc("admin_list_submissions", { p_pass: ADMIN_PASS, p_exam_id: exId });
+    if (!rows || !rows.length) { box.innerHTML = `<p class="sub">No submissions yet.</p>`; return; }
+    box.innerHTML = `<table><thead><tr><th>Student</th><th>Exam</th><th>Score</th><th>R / W</th><th>Time</th><th></th></tr></thead><tbody>${
+      rows.map(r => `<tr>
+        <td><strong>${esc(r.student_name)}</strong></td>
+        <td>${esc(r.exam_title)}</td>
+        <td><strong>${r.score}</strong></td>
+        <td>${r.correct_count} / ${r.wrong_count}</td>
+        <td style="font-size:11.5px;color:#64748B;">${String(r.submitted_at||'').slice(0,16).replace('T',' ')}</td>
+        <td><button class="btn danger sm" onclick="deleteSub('${r.id}')">Delete</button></td>
+      </tr>`).join("")
+    }</tbody></table>`;
+  } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+
+async function cleanupOldLogs() {
+  if (!confirm("Delete old exam_sessions (>7 days) and old free exam logs (>30 days) to keep Supabase Free Tier light?")) return;
+  try {
+    const r = await rpc("admin_cleanup_old_data", { p_pass: ADMIN_PASS, p_days: 7 });
+    alert(`Cleanup complete! Deleted ${r.sessions_deleted || 0} old sessions and ${r.free_logs_deleted || 0} old free logs.`);
+  } catch (e) {
+    alert("Error: " + e.message);
+  }
+}
+
+async function deleteSub(subId) {
+  if (!confirm("Delete this submission?")) return;
+  try {
+    await rpc("admin_delete_submission", { p_pass: ADMIN_PASS, p_submission_id: subId });
+    await refreshResults();
+  } catch (e) { alert("Error: " + e.message); }
+}
+
+let pdfJsLoaded = false;
+function loadPdfJs() {
+  return new Promise((resolve, reject) => {
+    if (pdfJsLoaded && window.pdfjsLib) return resolve();
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    s.onload = () => {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      pdfJsLoaded = true; resolve();
+    };
+    s.onerror = () => reject(new Error("Could not load PDF reader (check internet)."));
+    document.head.appendChild(s);
+  });
+}
+
+function parseMcqsFromText(raw) {
+  const clean = raw.replace(/\r/g, "").replace(/\s+/g, " ").trim();
+  const chunks = clean.split(/(?=\b\d{1,3}[.)]\s+)/);
+  const out = [];
+  for (const ch of chunks) {
+    const m = ch.match(/^\d{1,3}[.)]\s*(.+?)\s*[Aa][.)]\s*(.+?)\s*[Bb][.)]\s*(.+?)\s*[Cc][.)]\s*(.+?)\s*[Dd][.)]\s*(.+?)(?:\s*(?:Ans(?:wer)?|Correct)\s*[:\-]?\s*([A-Da-d])\b)?\s*(.*)$/);
+    if (m) {
+      const q = m[1].trim(), a = m[2].trim(), b = m[3].trim(), c = m[4].trim(), d = m[5].trim();
+      const ans = (m[6] || "A").toUpperCase();
+      const exp = (m[7] || "").trim().slice(0, 180);
+      out.push(`${q} | ${a} | ${b} | ${c} | ${d} | ${ans} | ${exp}`);
+    }
+  }
+  return out;
+}
+
+async function importPdfToBox(input, targetId, msgId) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const msg = document.getElementById(msgId);
+  msg.className = "sub"; msg.textContent = "Reading PDF...";
+  try {
+    await loadPdfJs();
+    const buf = await file.arrayBuffer();
+    const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+    let fullText = "";
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      fullText += tc.items.map(it => it.str).join(" ") + "\n";
+    }
+    const parsed = parseMcqsFromText(fullText);
+    const box = document.getElementById(targetId);
+    if (parsed.length) {
+      box.value = (box.value ? box.value.trim() + "\n" : "") + parsed.join("\n");
+      msg.className = "ok"; msg.textContent = `Imported ${parsed.length} MCQ(s) from PDF! Review answers before uploading.`;
+    } else {
+      msg.className = "err";
+      msg.textContent = "Could not auto-detect A/B/C/D pattern (scanned PDFs cannot be read in browser).";
+    }
+  } catch (e) {
+    msg.className = "err"; msg.textContent = e.message;
+  } finally { input.value = ""; }
 }
 
 function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
