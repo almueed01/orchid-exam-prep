@@ -48,6 +48,20 @@
   .pv-opt { padding: 5px 10px; border-radius: 7px; font-size: 13px; margin-top: 4px; background: #fff; border: 1px solid var(--border); }
   .pv-opt.correct { background: #ECFDF5; border-color: #10B981; color: #065F46; font-weight: 700; }
   .pv-actions { display: flex; gap: 6px; margin-top: 10px; }
+
+  .ex-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 14px;
+    padding: 15px 18px; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.03);
+  }
+  .ex-card:hover { border-color: var(--primary); }
+  .ex-title { font-size: 16px; font-weight: 700; margin: 5px 0 2px; color: var(--navy); }
+  .ex-meta { font-size: 12.5px; color: var(--muted); }
+  .ex-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .badge.pub { background: rgba(16,185,129,0.14); color: #059669; }
+  .badge.neg { background: rgba(239,68,68,0.12); color: #DC2626; }
+  .badge.cat { background: rgba(83,36,184,0.1); color: var(--primary); }
 </style>
 </head>
 <body>
@@ -106,22 +120,30 @@
       <button class="btn" onclick="createExam()">Create Exam</button>
     </div>
 
-    <!-- 2. Upload Questions -->
-    <div class="card">
-      <h2>2. Upload Questions to Exam</h2>
-      <label>Target Exam</label>
-      <select id="targetExam" onchange="hidePreview()"></select>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-        <button class="btn ghost sm" onclick="loadPreview()">👁 View / Edit Questions</button>
-        <button class="btn danger sm" onclick="deleteSelectedExam()">🗑 Delete Entire Exam Set</button>
+    <!-- 2. Uploaded Exam Sets (Card List matching Student App) -->
+    <div class="card" id="examSetsCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h2 style="margin-bottom:2px;">2. Uploaded Exam Sets</h2>
+          <p class="sub" style="margin:0;">View, edit, add questions, or delete any exam set directly from the list.</p>
+        </div>
+        <button class="btn ghost sm" onclick="refreshExams()">↻ Refresh</button>
       </div>
+      <div id="adminExamCards"><p class="sub" style="margin:0;">Loading exams...</p></div>
       <div id="previewWrap" class="hidden" style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong style="font-size:14px;">Question Preview (Student View)</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong id="previewHeading" style="font-size:14.5px;">Question Preview</strong>
           <button class="btn ghost sm" onclick="hidePreview()">Close</button>
         </div>
         <div id="previewList"></div>
       </div>
+    </div>
+
+    <!-- 3. Upload Questions -->
+    <div class="card" id="uploadCard">
+      <h2>3. Upload Questions to Exam</h2>
+      <label>Target Exam</label>
+      <select id="targetExam"></select>
       <div style="margin-top:14px;display:flex;gap:8px;">
         <button id="modeBulkBtn" class="btn" style="margin-top:0;" onclick="setMode('bulk')">Bulk Paste (Fast)</button>
         <button id="modeSingleBtn" class="btn ghost" style="margin-top:0;" onclick="setMode('single')">Single Question</button>
@@ -153,7 +175,7 @@
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <div>
-          <h2>3. Student Pro Activation (bKash / Nagad)</h2>
+          <h2>4. Student Pro Activation (bKash / Nagad)</h2>
           <p class="sub" style="margin:0;">Activate or revoke Pro access after confirming payment.</p>
         </div>
         <button class="btn ghost sm" onclick="refreshStudents()">Refresh List</button>
@@ -228,11 +250,66 @@ function logout() {
   document.getElementById("loginView").classList.remove("hidden");
 }
 
+let adminExamRows = [];
 async function refreshExams(selectId) {
   const rows = await rpc("admin_list_exams", { p_pass: ADMIN_PASS });
+  adminExamRows = rows || [];
   const sel = document.getElementById("targetExam");
-  sel.innerHTML = rows.map(r => `<option value="${r.id}">${esc(r.title)} [${esc(r.category)}] (${r.q_count} Qs)</option>`).join("");
+  sel.innerHTML = adminExamRows.map(r => `<option value="${r.id}">${esc(r.title)} [${esc(r.category)}] (${r.q_count} Qs)</option>`).join("");
   if (selectId) sel.value = selectId;
+  const listBox = document.getElementById("adminExamCards");
+  if (!adminExamRows.length) {
+    listBox.innerHTML = `<p class="sub" style="margin:0;">No exams created yet. Create one above!</p>`;
+    return;
+  }
+  listBox.innerHTML = adminExamRows.map(r => `
+    <div class="ex-card">
+      <div>
+        <div>
+          <span class="badge cat">${esc(r.category)}</span>
+          <span class="badge ${r.is_published ? 'pub' : ''}">${r.is_published ? 'LIVE' : 'DRAFT'}</span>
+          <span class="badge neg">-${r.negative_mark}</span>
+        </div>
+        <div class="ex-title">${esc(r.title)}</div>
+        <div class="ex-meta">${r.q_count} Qs &bull; ${r.duration_minutes} min</div>
+      </div>
+      <div class="ex-actions">
+        <button class="btn ghost sm" onclick="viewExamById('${r.id}','${escAttr(r.title)}')">View / Edit</button>
+        <button class="btn emerald sm" onclick="jumpAddQuestions('${r.id}')">+ Add Qs</button>
+        <button class="btn danger sm" onclick="deleteExamById('${r.id}','${escAttr(r.title)}')">Delete</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+let activePreviewExamId = "";
+let activePreviewTitle = "";
+async function viewExamById(examId, title) {
+  activePreviewExamId = examId;
+  activePreviewTitle = title || "Exam";
+  document.getElementById("targetExam").value = examId;
+  document.getElementById("previewHeading").textContent = "Questions: " + activePreviewTitle;
+  const wrap = document.getElementById("previewWrap");
+  const box = document.getElementById("previewList");
+  wrap.classList.remove("hidden");
+  box.innerHTML = `<p class="sub" style="margin-top:8px;">Loading questions...</p>`;
+  wrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  try {
+    previewQs = await rpc("admin_get_exam_questions", { p_pass: ADMIN_PASS, p_exam_id: examId });
+    renderPreview();
+  } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+function jumpAddQuestions(examId) {
+  document.getElementById("targetExam").value = examId;
+  document.getElementById("uploadCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+async function deleteExamById(examId, title) {
+  if (!confirm("PERMANENTLY DELETE \"" + title + "\" and ALL its questions & submissions?")) return;
+  try {
+    await rpc("admin_delete_exam", { p_pass: ADMIN_PASS, p_exam_id: examId });
+    if (activePreviewExamId === examId) hidePreview();
+    await refreshExams();
+  } catch (e) { alert("Error: " + e.message); }
 }
 
 async function createExam() {
@@ -343,7 +420,7 @@ function hidePreview() {
   document.getElementById("previewList").innerHTML = "";
 }
 async function loadPreview() {
-  const examId = document.getElementById("targetExam").value;
+  const examId = activePreviewExamId || document.getElementById("targetExam").value;
   if (!examId) return;
   const wrap = document.getElementById("previewWrap");
   const box = document.getElementById("previewList");
