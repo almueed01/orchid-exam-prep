@@ -265,6 +265,14 @@
     background: var(--card); border: 1px solid var(--border); color: var(--muted);
     padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600;
   }
+
+  .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 520px) { .filter-row { grid-template-columns: 1fr; } }
+  .filter-sel {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--soft); color: var(--text); font-size: 13px; font-weight: 600; outline: none; cursor: pointer;
+  }
+  .filter-sel:focus { border-color: var(--primary); }
 </style>
 </head>
 <body>
@@ -371,7 +379,22 @@
 
     <div class="toolbar">
       <input id="searchInput" class="search-input" type="text" placeholder="Search exams (e.g., BCS, Bank, Primary)..." oninput="renderExams()">
-      <div id="catBar" class="cats"></div>
+      <div class="filter-row">
+        <select id="subjectSel" class="filter-sel" onchange="onSubjectChange()">
+          <option value="All">All Subjects</option>
+          <option value="BCS">BCS</option>
+          <option value="Bank">Bank</option>
+          <option value="Primary">Primary</option>
+          <option value="NTRCA">NTRCA</option>
+          <option value="Bangla">Bangla</option>
+          <option value="English">English</option>
+          <option value="GK">GK (General Knowledge)</option>
+          <option value="Math">Math</option>
+        </select>
+        <select id="topicSel" class="filter-sel" onchange="renderExams()">
+          <option value="All">All Topics / Parts</option>
+        </select>
+      </div>
       <div id="homeMsg" class="err"></div>
     </div>
     <div id="examList"><div class="card"><p class="sub" style="margin:0;">Loading exams...</p></div></div>
@@ -766,14 +789,37 @@ async function loadSyncedData() {
   updateCounts();
 }
 
+const TOPIC_TREE = {
+  "BCS": ["All BCS"],
+  "Bank": ["All Bank"],
+  "Primary": ["All Primary"],
+  "NTRCA": ["All NTRCA"],
+  "Bangla": ["All Bangla", "Literature", "Grammar", "Vocabulary"],
+  "English": ["All English", "Literature", "Grammar", "Vocabulary"],
+  "GK": ["All GK", "Bangladesh", "International", "Current Affairs", "Science & IT"],
+  "Math": ["All Math", "Arithmetic", "Algebra", "Geometry", "Mental Ability"]
+};
 function renderCategories() {
-  const extra = Array.from(new Set(state.exams.map(e => e.category).filter(Boolean)));
-  const all = Array.from(new Set([...CATEGORIES, ...extra]));
-  document.getElementById("catBar").innerHTML = all.map(c =>
-    `<button class="cat-pill ${state.activeCategory === c ? 'active' : ''}" onclick="setCategory('${escAttr(c)}')">${esc(c)}</button>`
-  ).join("");
+  const sel = document.getElementById("subjectSel");
+  if (!sel) return;
+  onSubjectChange(true);
 }
-function setCategory(c) { state.activeCategory = c; renderCategories(); renderExams(); }
+function onSubjectChange(skipRender) {
+  const subj = document.getElementById("subjectSel").value;
+  state.activeCategory = subj;
+  const tSel = document.getElementById("topicSel");
+  const list = (subj !== "All" && TOPIC_TREE[subj]) ? TOPIC_TREE[subj] : [];
+  if (subj === "All" || list.length <= 1) {
+    tSel.innerHTML = `<option value="All">All Topics / Parts</option>`;
+    tSel.disabled = true;
+  } else {
+    tSel.disabled = false;
+    tSel.innerHTML = list.map((t, i) =>
+      i === 0 ? `<option value="All">${esc(t)}</option>` : `<option value="${escAttr(t)}">${esc(t)}</option>`
+    ).join("");
+  }
+  if (!skipRender) renderExams();
+}
 
 async function loadExams() {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_exams_with_counts`, {
@@ -790,7 +836,17 @@ function renderExams() {
   const box = document.getElementById("examList");
   const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
   const filtered = state.exams.filter(e => {
-    const catOk = state.activeCategory === "All" || (e.category || "").toLowerCase() === state.activeCategory.toLowerCase();
+    const subjVal = (document.getElementById("subjectSel") ? document.getElementById("subjectSel").value : "All");
+    const topicVal = (document.getElementById("topicSel") ? document.getElementById("topicSel").value : "All");
+    const rawCat = (e.category || "").trim();
+    const parts = rawCat.split(" - ");
+    const mainSubj = (parts[0] || "").trim().toLowerCase();
+    const subTopic = (parts[1] || "").trim().toLowerCase();
+    const catOk = subjVal === "All"
+      ? true
+      : (topicVal === "All"
+          ? mainSubj === subjVal.toLowerCase()
+          : (mainSubj === subjVal.toLowerCase() && subTopic === topicVal.toLowerCase()));
     const qOk = !q || (e.title || "").toLowerCase().includes(q) || (e.category || "").toLowerCase().includes(q);
     return catOk && qOk;
   });

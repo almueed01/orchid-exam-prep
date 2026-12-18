@@ -136,8 +136,38 @@
         <div>
           <label>Category</label>
           <select id="exCat">
-            <option>BCS</option><option>Bank</option><option>Primary</option><option>NTRCA</option>
-            <option>Bangla</option><option>English</option><option>Math</option><option>GK</option>
+            <optgroup label="Full Job Exams">
+              <option value="BCS">BCS (All)</option>
+              <option value="Bank">Bank (All)</option>
+              <option value="Primary">Primary (All)</option>
+              <option value="NTRCA">NTRCA (All)</option>
+            </optgroup>
+            <optgroup label="Bangla">
+              <option value="Bangla">Bangla (All Combined)</option>
+              <option value="Bangla - Literature">Bangla - Literature</option>
+              <option value="Bangla - Grammar">Bangla - Grammar</option>
+              <option value="Bangla - Vocabulary">Bangla - Vocabulary</option>
+            </optgroup>
+            <optgroup label="English">
+              <option value="English">English (All Combined)</option>
+              <option value="English - Literature">English - Literature</option>
+              <option value="English - Grammar">English - Grammar</option>
+              <option value="English - Vocabulary">English - Vocabulary</option>
+            </optgroup>
+            <optgroup label="General Knowledge (GK)">
+              <option value="GK">GK (All Combined)</option>
+              <option value="GK - Bangladesh">GK - Bangladesh</option>
+              <option value="GK - International">GK - International</option>
+              <option value="GK - Current Affairs">GK - Current Affairs</option>
+              <option value="GK - Science & IT">GK - Science &amp; IT</option>
+            </optgroup>
+            <optgroup label="Math &amp; Reasoning">
+              <option value="Math">Math (All Combined)</option>
+              <option value="Math - Arithmetic">Math - Arithmetic</option>
+              <option value="Math - Algebra">Math - Algebra</option>
+              <option value="Math - Geometry">Math - Geometry</option>
+              <option value="Math - Mental Ability">Math - Mental Ability</option>
+            </optgroup>
           </select>
         </div>
         <div>
@@ -289,7 +319,7 @@ function switchAdminTab(tab) {
 function renderAdminCats() {
   const bar = document.getElementById("adminCatBar");
   if (!bar) return;
-  const extra = Array.from(new Set(adminExamRows.map(r => r.category).filter(Boolean)));
+  const extra = Array.from(new Set(adminExamRows.map(r => (r.category || "").split(" - ")[0].trim()).filter(Boolean)));
   const all = Array.from(new Set([...ADM_CATS, ...extra]));
   bar.innerHTML = all.map(c =>
     `<button class="adm-cat ${adminActiveCat === c ? 'active' : ''}" onclick="setAdminCat('${escAttr(c)}')">${esc(c)}</button>`
@@ -306,7 +336,10 @@ function renderAdminExamCards() {
   const listBox = document.getElementById("adminExamCards");
   const filtered = adminActiveCat === "All"
     ? adminExamRows
-    : adminExamRows.filter(r => (r.category || "").toLowerCase() === adminActiveCat.toLowerCase());
+    : adminExamRows.filter(r => {
+        const main = (r.category || "").split(" - ")[0].trim().toLowerCase();
+        return main === adminActiveCat.toLowerCase() || (r.category || "").toLowerCase() === adminActiveCat.toLowerCase();
+      });
   if (!filtered.length) {
     listBox.innerHTML = `<p class="sub" style="margin:0;">No exam sets in <strong>${esc(adminActiveCat)}</strong> yet.</p>`;
     return;
