@@ -62,6 +62,20 @@
   .badge.pub { background: rgba(16,185,129,0.14); color: #059669; }
   .badge.neg { background: rgba(239,68,68,0.12); color: #DC2626; }
   .badge.cat { background: rgba(83,36,184,0.1); color: var(--primary); }
+
+  .adm-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .adm-tab {
+    flex: 1; min-width: 120px; background: #fff; border: 1px solid var(--border);
+    color: var(--navy); padding: 10px 12px; border-radius: 11px; font-size: 13px;
+    font-weight: 700; cursor: pointer; text-align: center;
+  }
+  .adm-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .adm-cats { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .adm-cat {
+    border: 1px solid var(--border); background: #F8FAFC; color: var(--muted);
+    padding: 4px 11px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .adm-cat.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 </style>
 </head>
 <body>
@@ -86,9 +100,36 @@
 
   <!-- Admin Dashboard -->
   <div id="dashView" class="hidden">
-    <!-- 1. Create Exam -->
-    <div class="card">
-      <h2>1. Create New Exam</h2>
+    <div class="adm-tabs">
+      <button class="adm-tab active" data-atab="sets" onclick="switchAdminTab('sets')">📋 Exam Sets</button>
+      <button class="adm-tab" data-atab="build" onclick="switchAdminTab('build')">➕ Create &amp; Upload</button>
+      <button class="adm-tab" data-atab="pro" onclick="switchAdminTab('pro')">💎 Pro Users</button>
+    </div>
+
+    <!-- 2. Uploaded Exam Sets (Card List matching Student App) -->
+    <div class="card" id="sec-sets">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h2 style="margin-bottom:2px;">Uploaded Exam Sets</h2>
+          <p class="sub" style="margin:0;">View, edit, add questions, or delete any exam set directly from the list.</p>
+        </div>
+        <button class="btn ghost sm" onclick="refreshExams()">↻ Refresh</button>
+      </div>
+      <div id="adminCatBar" class="adm-cats"></div>
+      <div id="adminExamCards"><p class="sub" style="margin:0;">Loading exams...</p></div>
+      <div id="previewWrap" class="hidden" style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong id="previewHeading" style="font-size:14.5px;">Question Preview</strong>
+          <button class="btn ghost sm" onclick="hidePreview()">Close</button>
+        </div>
+        <div id="previewList"></div>
+      </div>
+    </div>
+
+    <div id="sec-build" class="hidden">
+    <!-- Create Exam -->
+    <div class="card" >
+      <h2>Create New Exam</h2>
       <label>Exam Title</label>
       <input id="exTitle" type="text" placeholder="e.g., 47th BCS Preliminary Model Test 01">
       <div class="grid3">
@@ -120,28 +161,9 @@
       <button class="btn" onclick="createExam()">Create Exam</button>
     </div>
 
-    <!-- 2. Uploaded Exam Sets (Card List matching Student App) -->
-    <div class="card" id="examSetsCard">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-        <div>
-          <h2 style="margin-bottom:2px;">2. Uploaded Exam Sets</h2>
-          <p class="sub" style="margin:0;">View, edit, add questions, or delete any exam set directly from the list.</p>
-        </div>
-        <button class="btn ghost sm" onclick="refreshExams()">↻ Refresh</button>
-      </div>
-      <div id="adminExamCards"><p class="sub" style="margin:0;">Loading exams...</p></div>
-      <div id="previewWrap" class="hidden" style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <strong id="previewHeading" style="font-size:14.5px;">Question Preview</strong>
-          <button class="btn ghost sm" onclick="hidePreview()">Close</button>
-        </div>
-        <div id="previewList"></div>
-      </div>
-    </div>
-
     <!-- 3. Upload Questions -->
-    <div class="card" id="uploadCard">
-      <h2>3. Upload Questions to Exam</h2>
+    <div class="card" >
+      <h2>Upload Questions to Exam</h2>
       <label>Target Exam</label>
       <select id="targetExam"></select>
       <div style="margin-top:14px;display:flex;gap:8px;">
@@ -171,11 +193,13 @@
       <div id="qMsg"></div>
     </div>
 
-    <!-- 3. Student Pro Management -->
-    <div class="card">
+    </div>
+
+    <!-- Student Pro Management -->
+    <div class="card hidden" id="sec-pro">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <div>
-          <h2>4. Student Pro Activation (bKash / Nagad)</h2>
+          <h2>Student Pro Activation (bKash / Nagad)</h2>
           <p class="sub" style="margin:0;">Activate or revoke Pro access after confirming payment.</p>
         </div>
         <button class="btn ghost sm" onclick="refreshStudents()">Refresh List</button>
@@ -250,19 +274,44 @@ function logout() {
   document.getElementById("loginView").classList.remove("hidden");
 }
 
-let adminExamRows = [];
-async function refreshExams(selectId) {
-  const rows = await rpc("admin_list_exams", { p_pass: ADMIN_PASS });
-  adminExamRows = rows || [];
-  const sel = document.getElementById("targetExam");
-  sel.innerHTML = adminExamRows.map(r => `<option value="${r.id}">${esc(r.title)} [${esc(r.category)}] (${r.q_count} Qs)</option>`).join("");
-  if (selectId) sel.value = selectId;
+
+let adminActiveCat = "All";
+const ADM_CATS = ["All", "BCS", "Bank", "Primary", "NTRCA", "Bangla", "English", "Math", "GK"];
+
+function switchAdminTab(tab) {
+  document.querySelectorAll("[data-atab]").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
+  ["sets", "build", "pro"].forEach(id => {
+    const el = document.getElementById("sec-" + id);
+    if (el) el.classList.toggle("hidden", id !== tab);
+  });
+}
+
+function renderAdminCats() {
+  const bar = document.getElementById("adminCatBar");
+  if (!bar) return;
+  const extra = Array.from(new Set(adminExamRows.map(r => r.category).filter(Boolean)));
+  const all = Array.from(new Set([...ADM_CATS, ...extra]));
+  bar.innerHTML = all.map(c =>
+    `<button class="adm-cat ${adminActiveCat === c ? 'active' : ''}" onclick="setAdminCat('${escAttr(c)}')">${esc(c)}</button>`
+  ).join("");
+}
+
+function setAdminCat(c) {
+  adminActiveCat = c;
+  renderAdminCats();
+  renderAdminExamCards();
+}
+
+function renderAdminExamCards() {
   const listBox = document.getElementById("adminExamCards");
-  if (!adminExamRows.length) {
-    listBox.innerHTML = `<p class="sub" style="margin:0;">No exams created yet. Create one above!</p>`;
+  const filtered = adminActiveCat === "All"
+    ? adminExamRows
+    : adminExamRows.filter(r => (r.category || "").toLowerCase() === adminActiveCat.toLowerCase());
+  if (!filtered.length) {
+    listBox.innerHTML = `<p class="sub" style="margin:0;">No exam sets in <strong>${esc(adminActiveCat)}</strong> yet.</p>`;
     return;
   }
-  listBox.innerHTML = adminExamRows.map(r => `
+  listBox.innerHTML = filtered.map(r => `
     <div class="ex-card">
       <div>
         <div>
@@ -280,6 +329,17 @@ async function refreshExams(selectId) {
       </div>
     </div>
   `).join("");
+}
+
+let adminExamRows = [];
+async function refreshExams(selectId) {
+  const rows = await rpc("admin_list_exams", { p_pass: ADMIN_PASS });
+  adminExamRows = rows || [];
+  const sel = document.getElementById("targetExam");
+  sel.innerHTML = adminExamRows.map(r => `<option value="${r.id}">${esc(r.title)} [${esc(r.category)}] (${r.q_count} Qs)</option>`).join("");
+  if (selectId) sel.value = selectId;
+  renderAdminCats();
+  renderAdminExamCards();
 }
 
 let activePreviewExamId = "";
@@ -301,7 +361,9 @@ async function viewExamById(examId, title) {
 }
 function jumpAddQuestions(examId) {
   document.getElementById("targetExam").value = examId;
-  document.getElementById("uploadCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  switchAdminTab("build");
+  const up = document.querySelector("#sec-build .card:last-child");
+  if (up) up.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 async function deleteExamById(examId, title) {
   if (!confirm("PERMANENTLY DELETE \"" + title + "\" and ALL its questions & submissions?")) return;
@@ -329,6 +391,7 @@ async function createExam() {
     msg.className = "ok"; msg.textContent = "Exam created! Ready to add questions below.";
     document.getElementById("exTitle").value = "";
     await refreshExams(id);
+    switchAdminTab("build");
   } catch (e) { msg.className = "err"; msg.textContent = e.message; }
 }
 
