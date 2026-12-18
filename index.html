@@ -233,6 +233,38 @@
   footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px; }
   footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
   body.dark footer a { color: #A78BFA; }
+
+  .landing-hero {
+    background: linear-gradient(135deg, #0F172A 0%, #311B7B 100%);
+    color: #fff; border-radius: 18px; padding: 30px 22px; text-align: center; margin-bottom: 16px;
+  }
+  .landing-tag {
+    display: inline-block; background: rgba(16,185,129,0.2); color: #6EE7B7;
+    border: 1px solid rgba(16,185,129,0.4); padding: 4px 12px; border-radius: 99px;
+    font-size: 11.5px; font-weight: 700; margin-bottom: 12px; letter-spacing: 0.3px;
+  }
+  .landing-hero h1 { font-size: 26px; font-weight: 800; line-height: 1.25; margin-bottom: 8px; }
+  .landing-hero p { font-size: 14px; color: #CBD5E1; max-width: 540px; margin: 0 auto 20px; }
+  .landing-cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .feat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+  @media (max-width: 560px) { .feat-grid { grid-template-columns: 1fr; } }
+  .feat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 15px 16px; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .feat-ico {
+    width: 38px; height: 38px; border-radius: 10px; background: rgba(83,36,184,0.1);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+  }
+  .feat-card h3 { font-size: 14.5px; font-weight: 700; margin-bottom: 2px; }
+  .feat-card p { font-size: 12.5px; color: var(--muted); }
+  .focus-strip {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+  }
+  .focus-chip {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600;
+  }
 </style>
 </head>
 <body>
@@ -250,6 +282,55 @@
 </header>
 
 <main>
+  <!-- Welcome / Landing Screen (Shown before Sign In) -->
+  <div id="landingView" class="hidden">
+    <div class="landing-hero">
+      <span class="landing-tag">100% Exam-Based &bull; No Classes &bull; Ad-Free</span>
+      <h1>Practice Real Job Exams.<br>Fix Every Mistake.</h1>
+      <p>Built exclusively for BCS, Bank, Primary &amp; NTRCA candidates. No long video lectures—just focused timed MCQ tests, Mistake Book, and live rankings.</p>
+      <div class="landing-cta">
+        <button class="btn emerald" style="padding:11px 22px;font-size:14px;" onclick="tryFreeDemo()">Try Free Demo Exam</button>
+        <button class="btn" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);padding:11px 22px;font-size:14px;" onclick="openAuthModal()">Sign In / Enroll Free</button>
+      </div>
+    </div>
+
+    <div class="feat-grid">
+      <div class="feat-card">
+        <div class="feat-ico">🎯</div>
+        <div>
+          <h3>Exam-Only Platform</h3>
+          <p>Zero classes or filler content. Pure real-exam simulation with countdown timer &amp; negative marking.</p>
+        </div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-ico">📕</div>
+        <div>
+          <h3>Personal Mistake Book</h3>
+          <p>Every wrong answer saves automatically with explanations—retake only your mistakes anytime.</p>
+        </div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-ico">📊</div>
+        <div>
+          <h3>Negative-Mark Analytics</h3>
+          <p>See exact marks lost from wrong guesses, weak subjects, and live Top 20 merit ranking.</p>
+        </div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-ico">💎</div>
+        <div>
+          <h3>Free &amp; Affordable Pro</h3>
+          <p>Try Free weekly demos first. Unlock all archive tests anytime for ৳49/month or ৳199/6 months.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="text-align:center;">
+      <p class="sub" style="margin-bottom:10px;">Want to see how the exam feels before creating an account?</p>
+      <button class="btn ghost" onclick="enterDashboard()">Browse All Exams &amp; Rankings &rarr;</button>
+    </div>
+  </div>
+
   <!-- Home View -->
   <div id="homeView">
     <div class="hero">
@@ -260,6 +341,13 @@
       <div id="streakPill" class="hero-badge">🔥 0-day streak</div>
     </div>
 
+    <div class="focus-strip">
+      <span class="focus-chip">🎯 100% Exam-Based (No Classes)</span>
+      <span class="focus-chip">⏱ Timed MCQ Tests</span>
+      <span class="focus-chip">📕 Auto Mistake Book</span>
+      <span class="focus-chip">🏆 Live Top 20 Ranking</span>
+      <span class="focus-chip">✨ Clean &amp; Ad-Free</span>
+    </div>
     <div class="stats-strip">
       <div class="mini-stat" onclick="switchTab('exams')">
         <div class="mini-num" id="stExams">0</div>
@@ -563,7 +651,7 @@ async function submitAuth() {
       await loadProfile();
       await loadSyncedData();
       closeAuthModal();
-      renderExams();
+      switchTab("exams");
     } else {
       msg.className = "ok"; msg.textContent = "Account created! Check email to confirm, then Sign In.";
     }
@@ -575,7 +663,7 @@ async function signOut() {
   state.session = null; state.profile = null; removeLS(LS_SESSION);
   renderAccountUI();
   await loadSyncedData();
-  renderExams();
+  showOnly("landingView");
 }
 
 async function loadProfile() {
@@ -613,11 +701,21 @@ function openUpgradeModal() {
 }
 function closeUpgradeModal() { document.getElementById("upgradeModal").classList.add("hidden"); }
 
+
+function enterDashboard() {
+  state.browsedAsGuest = true;
+  switchTab("exams");
+}
+function tryFreeDemo() {
+  const free = state.exams.find(e => !e.is_premium);
+  if (free) { requestStartExam(free.id); }
+  else { enterDashboard(); }
+}
 function showOnly(id) {
-  ["homeView", "mistakesView", "mistakeQuizView", "bookmarksView", "examView", "resultView"].forEach(v => {
+  ["landingView", "homeView", "mistakesView", "mistakeQuizView", "bookmarksView", "examView", "resultView"].forEach(v => {
     document.getElementById(v).classList.toggle("hidden", v !== id);
   });
-  document.getElementById("bottomNav").classList.toggle("hidden", id === "examView");
+  document.getElementById("bottomNav").classList.toggle("hidden", id === "examView" || id === "landingView");
 }
 
 function updateCounts() {
@@ -1038,7 +1136,12 @@ state.session = readLS(LS_SESSION, null);
 renderAccountUI();
 loadProfile()
   .then(() => Promise.all([loadSyncedData(), loadExams()]))
+  .then(() => {
+    if (state.profile) { switchTab("exams"); }
+    else { showOnly("landingView"); }
+  })
   .catch(e => {
+    showOnly("landingView");
     document.getElementById("examList").innerHTML = `<div class="card"><p class="err" style="margin:0;">${esc(e.message)}</p></div>`;
   });
 </script>
