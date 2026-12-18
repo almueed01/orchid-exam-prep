@@ -487,7 +487,7 @@
     </div>
 
     <div class="toolbar">
-      <input id="searchInput" class="search-input" type="text" placeholder="Search exams (e.g., BCS, Bank, Primary)..." oninput="renderExams()">
+      <input id="searchInput" name="exam_search_q" autocomplete="off" class="search-input" type="search" placeholder="Search exams (e.g., BCS, Bank, Primary)..." oninput="renderExams()">
       <div class="filter-row">
         <select id="subjectSel" class="filter-sel" onchange="onSubjectChange()">
           <option value="All">All Subjects</option>
@@ -1161,6 +1161,11 @@ function renderMegaExams() {
 
 function renderExams() {
   const box = document.getElementById("examList");
+  const tb = box ? box.previousElementSibling : null;
+  const hasExams = Array.isArray(state.exams) && state.exams.length > 0;
+  if (tb && tb.classList && tb.classList.contains("toolbar")) tb.classList.toggle("hidden", !hasExams);
+  if (box) box.classList.toggle("hidden", !hasExams);
+  if (!hasExams) return;
   const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
   const filtered = state.exams.filter(e => {
     const subjVal = (document.getElementById("subjectSel") ? document.getElementById("subjectSel").value : "All");
