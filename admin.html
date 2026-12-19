@@ -761,31 +761,56 @@ async function refreshBank() {
     if (!bankAdminRows.length) {
       box.innerHTML = `<p class="sub">No Question Bank entries yet. Upload questions below to get started!</p>`; return;
     }
-    box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:10px;">${
-      bankAdminRows.map((r, i) => `
-        <div style="border:1.5px solid #E2E8F0;border-radius:14px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 8px rgba(15,23,42,0.04);">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-            <div style="display:flex;align-items:center;gap:8px;">
-              <div style="width:36px;height:36px;border-radius:10px;background:#EEF2FF;color:#4F46E5;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">📁</div>
-              <div>
-                <div style="font-weight:800;font-size:14.5px;color:#0F172A;">${esc(r.category)}</div>
-                <div style="font-size:12px;color:#64748B;font-weight:600;">${r.q_count} Questions</div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
-              ${r.is_enabled ? '<span class="badge pub">ON</span>' : '<span class="badge">OFF</span>'}
-              ${r.is_premium ? '<span class="badge gold">PRO</span>' : '<span class="badge pub">FREE</span>'}
+    const renderFolderCard = (r, i) => `
+      <div style="border:1.5px solid ${r.is_premium ? '#FDE68A' : '#BBF7D0'};border-radius:14px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 8px rgba(15,23,42,0.04);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <div style="width:36px;height:36px;border-radius:10px;background:${r.is_premium ? '#FEF3C7' : '#ECFDF5'};color:${r.is_premium ? '#D97706' : '#059669'};display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">${r.is_premium ? '🔒' : '📁'}</div>
+            <div style="min-width:0;">
+              <div style="font-weight:800;font-size:14.5px;color:#0F172A;word-break:break-word;">${esc(r.category)}</div>
+              <div style="font-size:12px;color:#64748B;font-weight:600;">${r.q_count} Questions</div>
             </div>
           </div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid #F1F5F9;padding-top:9px;">
-            <button class="btn emerald sm" onclick="selectBankFolder('${escAttr(r.category)}')">+ Add Qs</button>
-            <button class="btn ghost sm" onclick="toggleBankRow(${i},'en')">${r.is_enabled ? 'Disable' : 'Enable'}</button>
-            <button class="btn ghost sm" onclick="toggleBankRow(${i},'pro')">${r.is_premium ? 'FREE' : 'PRO'}</button>
-            <button class="btn danger sm" onclick="deleteBankCategory(${i})">Delete</button>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
+            ${r.is_enabled ? '<span class="badge pub">ON</span>' : '<span class="badge">OFF</span>'}
+            ${r.is_premium ? '<span class="badge gold">PRO</span>' : '<span class="badge pub">FREE</span>'}
           </div>
         </div>
-      `).join("")
-    }</div>`;
+        <div style="display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid #F1F5F9;padding-top:9px;">
+          <button class="btn emerald sm" onclick="selectBankFolder('${escAttr(r.category)}')">+ Add Qs</button>
+          <button class="btn ghost sm" onclick="toggleBankRow(${i},'en')">${r.is_enabled ? 'Disable' : 'Enable'}</button>
+          <button class="btn ghost sm" onclick="toggleBankRow(${i},'pro')">${r.is_premium ? 'FREE' : 'PRO'}</button>
+          <button class="btn danger sm" onclick="deleteBankCategory(${i})">Delete</button>
+        </div>
+      </div>`;
+
+    const freeItems = bankAdminRows.map((r, i) => ({ r, i })).filter(x => !x.r.is_premium);
+    const proItems = bankAdminRows.map((r, i) => ({ r, i })).filter(x => x.r.is_premium);
+    const gridStyle = "display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:8px;";
+
+    box.innerHTML = `
+      <div style="margin-top:12px;">
+        <div style="display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;font-weight:800;font-size:13.5px;">
+          <span>FREE Folders</span>
+          <span class="badge pub" style="margin:0;">${freeItems.length}</span>
+          <span style="margin-left:auto;font-size:12px;font-weight:600;">${freeItems.reduce((s,x)=>s+Number(x.r.q_count||0),0)} Qs total</span>
+        </div>
+        ${freeItems.length
+          ? `<div style="${gridStyle}">${freeItems.map(x => renderFolderCard(x.r, x.i)).join("")}</div>`
+          : `<p class="sub" style="margin:8px 0 0;">No FREE folders yet.</p>`}
+      </div>
+
+      <div style="margin-top:18px;padding-top:14px;border-top:2px dashed #E2E8F0;">
+        <div style="display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-weight:800;font-size:13.5px;">
+          <span>★ PRO Folders</span>
+          <span class="badge gold" style="margin:0;">${proItems.length}</span>
+          <span style="margin-left:auto;font-size:12px;font-weight:600;">${proItems.reduce((s,x)=>s+Number(x.r.q_count||0),0)} Qs total</span>
+        </div>
+        ${proItems.length
+          ? `<div style="${gridStyle}">${proItems.map(x => renderFolderCard(x.r, x.i)).join("")}</div>`
+          : `<p class="sub" style="margin:8px 0 0;">No PRO folders yet.</p>`}
+      </div>
+    `;
   } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 async function toggleBankRow(i, mode) {
