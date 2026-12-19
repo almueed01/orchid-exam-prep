@@ -325,12 +325,14 @@
         <div><label>Student Email</label><input id="proEmail" type="email" placeholder="student@example.com"></div>
         <div>
           <label>Duration</label>
-          <select id="proDays">
+          <select id="proDays" onchange="toggleProDate()">
             <option value="30">30 Days (৳49)</option>
             <option value="90">90 Days</option>
             <option value="180">180 Days (৳199)</option>
             <option value="365">365 Days</option>
+            <option value="custom">Custom Exact Date...</option>
           </select>
+          <input id="proCustomDate" type="date" class="hidden" style="margin-top:6px;">
         </div>
         <div style="display:flex;align-items:flex-end;gap:8px;">
           <button class="btn amber" style="margin-top:0;flex:1;" onclick="setProByForm(true)">Activate Pro</button>
@@ -607,14 +609,35 @@ async function refreshStudents() {
   } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 
+function toggleProDate() {
+  const sel = document.getElementById("proDays");
+  const dt = document.getElementById("proCustomDate");
+  if (!sel || !dt) return;
+  const isCustom = sel.value === "custom";
+  dt.classList.toggle("hidden", !isCustom);
+  if (isCustom && !dt.value) {
+    const d = new Date(Date.now() + 30 * 86400000);
+    dt.value = d.toISOString().slice(0, 10);
+  }
+}
 async function setProByForm(isPro) {
   const email = document.getElementById("proEmail").value.trim();
-  const days = parseInt(document.getElementById("proDays").value, 10) || 30;
+  const mode = document.getElementById("proDays").value;
   const msg = document.getElementById("proMsg");
   if (!email) { msg.className = "err"; msg.textContent = "Enter student email."; return; }
   msg.className = "sub"; msg.textContent = "Updating...";
   try {
-    const res = await rpc("admin_set_student_pro", { p_pass: ADMIN_PASS, p_email: email, p_is_pro: isPro, p_days: days });
+    let res;
+    if (mode === "custom" || !isPro) {
+      const cDate = document.getElementById("proCustomDate").value || null;
+      if (isPro && !cDate) { msg.className = "err"; msg.textContent = "Pick an exact expiry date."; return; }
+      res = await rpc("admin_set_student_pro_until", {
+        p_pass: ADMIN_PASS, p_email: email, p_is_pro: isPro, p_until_date: isPro ? cDate : null
+      });
+    } else {
+      const days = parseInt(mode, 10) || 30;
+      res = await rpc("admin_set_student_pro", { p_pass: ADMIN_PASS, p_email: email, p_is_pro: isPro, p_days: days });
+    }
     msg.className = "ok"; msg.textContent = res;
     await refreshStudents();
   } catch (e) { msg.className = "err"; msg.textContent = e.message; }
@@ -733,21 +756,31 @@ async function refreshBank() {
     if (!bankAdminRows.length) {
       box.innerHTML = `<p class="sub">No Question Bank entries yet. Upload questions below to get started!</p>`; return;
     }
-    box.innerHTML = `<table><thead><tr><th>Category</th><th>Qs</th><th>Status</th><th>Access</th><th>Actions</th></tr></thead><tbody>${
+    box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:10px;">${
       bankAdminRows.map((r, i) => `
-        <tr>
-          <td><strong>${esc(r.category)}</strong></td>
-          <td>${r.q_count}</td>
-          <td>${r.is_enabled ? '<span class="badge pub">ON</span>' : '<span class="badge">OFF</span>'}</td>
-          <td>${r.is_premium ? '<span class="badge gold">PRO</span>' : '<span class="badge pub">FREE</span>'}</td>
-          <td style="display:flex;gap:5px;flex-wrap:wrap;">
+        <div style="border:1.5px solid #E2E8F0;border-radius:14px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 8px rgba(15,23,42,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:36px;height:36px;border-radius:10px;background:#EEF2FF;color:#4F46E5;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">📁</div>
+              <div>
+                <div style="font-weight:800;font-size:14.5px;color:#0F172A;">${esc(r.category)}</div>
+                <div style="font-size:12px;color:#64748B;font-weight:600;">${r.q_count} Questions</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+              ${r.is_enabled ? '<span class="badge pub">ON</span>' : '<span class="badge">OFF</span>'}
+              ${r.is_premium ? '<span class="badge gold">PRO</span>' : '<span class="badge pub">FREE</span>'}
+            </div>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid #F1F5F9;padding-top:9px;">
+            <button class="btn emerald sm" onclick="selectBankFolder('${escAttr(r.category)}')">+ Add Qs</button>
             <button class="btn ghost sm" onclick="toggleBankRow(${i},'en')">${r.is_enabled ? 'Disable' : 'Enable'}</button>
-            <button class="btn ghost sm" onclick="toggleBankRow(${i},'pro')">${r.is_premium ? 'Make FREE' : 'Make PRO'}</button>
+            <button class="btn ghost sm" onclick="toggleBankRow(${i},'pro')">${r.is_premium ? 'FREE' : 'PRO'}</button>
             <button class="btn danger sm" onclick="deleteBankCategory(${i})">Delete</button>
-          </td>
-        </tr>
+          </div>
+        </div>
       `).join("")
-    }</tbody></table>`;
+    }</div>`;
   } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 async function toggleBankRow(i, mode) {
@@ -761,6 +794,26 @@ async function toggleBankRow(i, mode) {
     });
     await refreshBank();
   } catch (e) { alert("Error: " + e.message); }
+}
+
+
+function selectBankFolder(cat) {
+  const sel = document.getElementById("bankCat");
+  if (sel) {
+    let found = false;
+    for (const o of sel.options) { if (o.value === cat) { found = true; break; } }
+    if (!found) {
+      const opt = document.createElement("option");
+      opt.value = cat; opt.textContent = cat;
+      sel.appendChild(opt);
+    }
+    sel.value = cat;
+  }
+  const ta = document.getElementById("bankBulk");
+  if (ta) {
+    ta.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => ta.focus(), 350);
+  }
 }
 
 async function deleteBankCategory(i) {
@@ -799,8 +852,14 @@ async function uploadBankBulk() {
   if (!items.length) { msg.className = "err"; msg.textContent = "Paste at least one question."; return; }
   msg.className = "sub"; msg.textContent = "Uploading to Question Bank...";
   try {
-    const cnt = await rpc("admin_add_bank_questions", { p_pass: ADMIN_PASS, p_category: cat, p_items: items });
-    msg.className = "ok"; msg.textContent = `Added ${cnt} question(s) to ${cat}!`;
+    const res = await rpc("admin_add_bank_questions", { p_pass: ADMIN_PASS, p_category: cat, p_items: items });
+    if (res && typeof res === "object") {
+      const sk = Number(res.skipped || 0);
+      msg.className = "ok";
+      msg.textContent = `Added ${res.added || 0} new question(s) to ${cat}!` + (sk > 0 ? ` (${sk} duplicate(s) automatically skipped)` : "");
+    } else {
+      msg.className = "ok"; msg.textContent = `Added ${res} question(s) to ${cat}!`;
+    }
     document.getElementById("bankBulk").value = "";
     await refreshBank();
   } catch (e) { msg.className = "err"; msg.textContent = e.message; }
