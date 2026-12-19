@@ -243,6 +243,18 @@
 
       <div id="bankTable" style="overflow-x:auto;margin-top:8px;"></div>
 
+      <div id="bankPreviewWrap" class="hidden" style="margin-top:18px;border:1.5px solid #C7D2FE;border-radius:14px;padding:14px;background:#F8FAFC;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <h2 style="margin:0;font-size:16px;" id="bpTitle">Folder Preview</h2>
+            <p class="sub" style="margin:2px 0 0;" id="bpMeta">0 questions</p>
+          </div>
+          <button class="btn ghost sm" onclick="closeBankPreview()">✕ Close Preview</button>
+        </div>
+        <input id="bankSearchInput" type="search" autocomplete="off" placeholder="Search questions inside this folder..." oninput="renderBankPreview()" style="margin-bottom:12px;">
+        <div id="bankPreviewList"></div>
+      </div>
+
       <div style="margin-top:18px;border-top:1px solid var(--border);padding-top:14px;">
         <h2 style="font-size:16px;">Add Questions to Bank</h2>
         <div class="grid2">
@@ -777,6 +789,7 @@ async function refreshBank() {
           </div>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid #F1F5F9;padding-top:9px;">
+          <button class="btn sm" onclick="viewBankFolder('${escAttr(r.category)}')">👁 View</button>
           <button class="btn emerald sm" onclick="selectBankFolder('${escAttr(r.category)}')">+ Add Qs</button>
           <button class="btn ghost sm" onclick="toggleBankRow(${i},'en')">${r.is_enabled ? 'Disable' : 'Enable'}</button>
           <button class="btn ghost sm" onclick="toggleBankRow(${i},'pro')">${r.is_premium ? 'FREE' : 'PRO'}</button>
@@ -826,6 +839,127 @@ async function toggleBankRow(i, mode) {
   } catch (e) { alert("Error: " + e.message); }
 }
 
+
+
+let bankPreviewCat = "";
+let bankPreviewQs = [];
+let editingBankQId = null;
+
+function closeBankPreview() {
+  const wrap = document.getElementById("bankPreviewWrap");
+  if (wrap) wrap.classList.add("hidden");
+  bankPreviewCat = ""; bankPreviewQs = []; editingBankQId = null;
+}
+
+async function viewBankFolder(cat) {
+  bankPreviewCat = cat; editingBankQId = null;
+  const wrap = document.getElementById("bankPreviewWrap");
+  const list = document.getElementById("bankPreviewList");
+  const si = document.getElementById("bankSearchInput");
+  if (si) si.value = "";
+  if (wrap) wrap.classList.remove("hidden");
+  document.getElementById("bpTitle").textContent = `👁 Preview: ${cat}`;
+  document.getElementById("bpMeta").textContent = "Loading questions...";
+  list.innerHTML = `<p class="sub">Loading...</p>`;
+  wrap.scrollIntoView({ behavior: "smooth", block: "start" });
+  try {
+    bankPreviewQs = await rpc("admin_list_bank_questions", { p_pass: ADMIN_PASS, p_category: cat });
+    renderBankPreview();
+  } catch (e) {
+    list.innerHTML = `<p class="err">${esc(e.message)}</p>`;
+  }
+}
+
+function renderBankPreview() {
+  const list = document.getElementById("bankPreviewList");
+  const q = ((document.getElementById("bankSearchInput") && document.getElementById("bankSearchInput").value) || "").trim().toLowerCase();
+  const filtered = bankPreviewQs.filter(r =>
+    !q ||
+    (r.question_text || "").toLowerCase().includes(q) ||
+    (r.option_a || "").toLowerCase().includes(q) ||
+    (r.option_b || "").toLowerCase().includes(q) ||
+    (r.option_c || "").toLowerCase().includes(q) ||
+    (r.option_d || "").toLowerCase().includes(q) ||
+    (r.explanation || "").toLowerCase().includes(q)
+  );
+  document.getElementById("bpMeta").textContent = `${filtered.length} of ${bankPreviewQs.length} question(s) shown`;
+  if (!filtered.length) {
+    list.innerHTML = `<p class="sub">No matching questions found in this folder.</p>`;
+    return;
+  }
+  list.innerHTML = filtered.map((r, idx) => {
+    if (editingBankQId === r.id) {
+      return `
+        <div style="border:1.5px solid #6366F1;border-radius:12px;padding:12px;background:#fff;margin-bottom:10px;">
+          <label style="margin-top:0;">Question</label>
+          <input id="ebqText" type="text" value="${escAttr(r.question_text)}">
+          <div class="grid2" style="margin-top:6px;">
+            <div><label>Option A</label><input id="ebqA" type="text" value="${escAttr(r.option_a)}"></div>
+            <div><label>Option B</label><input id="ebqB" type="text" value="${escAttr(r.option_b)}"></div>
+            <div><label>Option C</label><input id="ebqC" type="text" value="${escAttr(r.option_c)}"></div>
+            <div><label>Option D</label><input id="ebqD" type="text" value="${escAttr(r.option_d)}"></div>
+          </div>
+          <div class="grid2" style="margin-top:6px;">
+            <div><label>Correct Option</label>
+              <select id="ebqCor">
+                <option value="A" ${r.correct_option==='A'?'selected':''}>A</option>
+                <option value="B" ${r.correct_option==='B'?'selected':''}>B</option>
+                <option value="C" ${r.correct_option==='C'?'selected':''}>C</option>
+                <option value="D" ${r.correct_option==='D'?'selected':''}>D</option>
+              </select>
+            </div>
+            <div><label>Explanation</label><input id="ebqExp" type="text" value="${escAttr(r.explanation || '')}"></div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:10px;">
+            <button class="btn emerald sm" onclick="saveBankQ('${r.id}')">Save Changes</button>
+            <button class="btn ghost sm" onclick="editingBankQId=null;renderBankPreview();">Cancel</button>
+          </div>
+        </div>`;
+    }
+    const opts = [["A", r.option_a], ["B", r.option_b], ["C", r.option_c], ["D", r.option_d]];
+    return `
+      <div style="border:1px solid #E2E8F0;border-radius:12px;padding:12px;background:#fff;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+          <div style="font-weight:700;font-size:14px;color:#0F172A;flex:1;">${idx + 1}. ${esc(r.question_text)}</div>
+          <div style="display:flex;gap:5px;">
+            <button class="btn ghost sm" onclick="editingBankQId='${r.id}';renderBankPreview();">Edit</button>
+            <button class="btn danger sm" onclick="deleteBankQ('${r.id}')">Delete</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;margin-top:8px;font-size:13px;">
+          ${opts.map(([k, v]) => `<div style="padding:5px 8px;border-radius:8px;border:1px solid ${r.correct_option===k?'#10B981':'#E2E8F0'};background:${r.correct_option===k?'#ECFDF5':'#F8FAFC'};font-weight:${r.correct_option===k?'700':'400'};"><strong>${k}.</strong> ${esc(v)}${r.correct_option===k?' ✓':''}</div>`).join("")}
+        </div>
+        ${r.explanation ? `<div style="margin-top:7px;font-size:12px;color:#475569;background:#F1F5F9;padding:6px 9px;border-radius:8px;"><strong>Explanation:</strong> ${esc(r.explanation)}</div>` : ``}
+      </div>`;
+  }).join("");
+}
+
+async function saveBankQ(id) {
+  try {
+    await rpc("admin_update_bank_question", {
+      p_pass: ADMIN_PASS, p_id: id,
+      p_question_text: document.getElementById("ebqText").value,
+      p_a: document.getElementById("ebqA").value,
+      p_b: document.getElementById("ebqB").value,
+      p_c: document.getElementById("ebqC").value,
+      p_d: document.getElementById("ebqD").value,
+      p_correct: document.getElementById("ebqCor").value,
+      p_explanation: document.getElementById("ebqExp").value
+    });
+    editingBankQId = null;
+    await viewBankFolder(bankPreviewCat);
+  } catch (e) { alert("Error: " + e.message); }
+}
+
+async function deleteBankQ(id) {
+  if (!confirm("Delete this question from the Question Bank?")) return;
+  try {
+    await rpc("admin_delete_bank_question", { p_pass: ADMIN_PASS, p_id: id });
+    bankPreviewQs = bankPreviewQs.filter(x => x.id !== id);
+    renderBankPreview();
+    await refreshBank();
+  } catch (e) { alert("Error: " + e.message); }
+}
 
 function selectBankFolder(cat) {
   const sel = document.getElementById("bankCat");

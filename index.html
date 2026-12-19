@@ -341,6 +341,12 @@
 
   .badge.mega { background: linear-gradient(135deg, #5324B8, #EC4899); color: #fff; }
   .exam-item.mega-card { border-color: rgba(83,36,184,0.45); background: linear-gradient(135deg, rgba(83,36,184,0.03), rgba(236,72,153,0.03)); }
+  @media print {
+    header, #bottomNav, footer, .row, #profileMenu, .modal-bg, #leaderBox, #leaderBox + * { display: none !important; }
+    body { background: #fff !important; color: #000 !important; }
+    .card { box-shadow: none !important; border: 1px solid #CBD5E1 !important; break-inside: avoid; }
+    #resultView::before { content: "Orchid Exam Prep — Personal Scorecard"; display: block; font-size: 18px; font-weight: 800; margin-bottom: 10px; color: #311B7B; }
+  }
 </style>
 </head>
 <body>
@@ -718,6 +724,7 @@
       <div class="row">
         <button class="btn" onclick="switchTab('exams')">&larr; Back</button>
         <button class="btn emerald" onclick="shareResult()">Share Result</button>
+        <button class="btn ghost" onclick="window.print()">🖨 Print / Save PDF</button>
         <button class="btn ghost" onclick="switchTab('mistakes')">Mistake Book</button>
       </div>
     </div>
