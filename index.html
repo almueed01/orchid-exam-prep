@@ -1329,6 +1329,48 @@ function renderExamCardHTML(e, pro) {
     </div>
   `;
 }
+function getCompletedMap() {
+  const em = (state.profile && state.profile.email) ? state.profile.email.toLowerCase() : "guest";
+  try { return JSON.parse(localStorage.getItem(`orchid_mega_done_v1_${em}`) || "{}"); } catch (e) { return {}; }
+}
+function markExamCompleted(examId, score) {
+  const em = (state.profile && state.profile.email) ? state.profile.email.toLowerCase() : "guest";
+  const m = getCompletedMap();
+  if (m[examId] == null) {
+    m[examId] = score;
+    try { localStorage.setItem(`orchid_mega_done_v1_${em}`, JSON.stringify(m)); } catch (e) {}
+  }
+}
+function renderMegaCardHTML(e, pro, isLive) {
+  const locked = !!e.is_premium && !pro;
+  const doneMap = getCompletedMap();
+  const doneScore = doneMap[e.id];
+  const isDone = doneScore != null;
+  const qc = e.q_count != null ? `${e.q_count} Qs • ` : "";
+  return `
+    <div class="exam-item mega-card" style="${isLive ? 'border:2px solid #7C3AED;box-shadow:0 6px 20px rgba(124,58,237,0.14);' : ''}">
+      <div>
+        <div>
+          ${isLive ? `<span class="badge" style="background:#DC2626;color:#fff;">🔴 LIVE NOW</span>` : `<span class="badge">Archive</span>`}
+          <span class="badge">${esc(e.category)}</span>
+          ${e.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
+          <span class="badge red">-${e.negative_mark}</span>
+          ${isDone ? `<span class="badge green">✓ Completed • Score: ${doneScore}</span>` : ``}
+        </div>
+        <div class="exam-title">${esc(e.title)}</div>
+        <div class="exam-meta">${qc}${e.duration_minutes} min &bull; ${(Number(e.total_attempts || 0) >= 20) ? `👥 ${e.total_attempts} attempted` : `✨ Open Now`}${!isDone ? ' &bull; 1 official ranking attempt' : ''}</div>
+      </div>
+      <div class="row">
+        <button class="btn ghost sm" onclick="viewBoard('${e.id}','${escAttr(e.title)}')">Ranking</button>
+        ${locked
+          ? `<button class="btn amber sm" onclick="handleLockedClick()">🔒 Unlock Pro</button>`
+          : isDone
+            ? `<button class="btn emerald sm" onclick="startPractice('${e.id}')">Practice / Review</button>`
+            : `<button class="btn sm" onclick="requestStartExam('${e.id}')">Start Exam</button>`}
+      </div>
+    </div>
+  `;
+}
 function renderMegaExams() {
   const box = document.getElementById("megaExamList");
   if (!box) return;
@@ -1338,7 +1380,15 @@ function renderMegaExams() {
     return;
   }
   const pro = isProActive();
-  box.innerHTML = megas.map(e => renderExamCardHTML(e, pro)).join("");
+  const live = megas[0];
+  const past = megas.slice(1);
+  let html = `<div style="margin:4px 0 8px;font-size:13px;font-weight:800;color:#6D28D9;">THIS WEEK'S LIVE MEGA EXAM</div>`;
+  html += renderMegaCardHTML(live, pro, true);
+  if (past.length) {
+    html += `<div style="margin:18px 0 8px;font-size:13px;font-weight:800;color:var(--muted);">📁 Past Mega Archive (${past.length})</div>`;
+    html += past.map(e => renderMegaCardHTML(e, pro, false)).join("");
+  }
+  box.innerHTML = html;
 }
 
 function renderExams() {
@@ -1941,6 +1991,9 @@ async function submitExam() {
     if (!res.ok) throw new Error(data.message || "Grading failed");
     bumpStreak();
     const totAns = Number(data.correct_count || 0) + Number(data.wrong_count || 0);
+    if (!state.isCustomExam && state.activeExam && isMegaExam(state.activeExam)) {
+      markExamCompleted(state.activeExam.id, data.score);
+    }
     saveMyHistory({
       title: (state.activeExam && state.activeExam.title) || "Exam",
       score: data.score,
