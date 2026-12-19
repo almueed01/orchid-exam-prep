@@ -1394,12 +1394,13 @@ function renderMegaExams() {
 function renderExams() {
   const box = document.getElementById("examList");
   const tb = box ? box.previousElementSibling : null;
-  const hasExams = Array.isArray(state.exams) && state.exams.length > 0;
+  const nonMega = (Array.isArray(state.exams) ? state.exams : []).filter(e => !isMegaExam(e));
+  const hasExams = nonMega.length > 0;
   if (tb && tb.classList && tb.classList.contains("toolbar")) tb.classList.toggle("hidden", !hasExams);
   if (box) box.classList.toggle("hidden", !hasExams);
   if (!hasExams) return;
   const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
-  const filtered = state.exams.filter(e => {
+  const filtered = nonMega.filter(e => {
     const subjVal = (document.getElementById("subjectSel") ? document.getElementById("subjectSel").value : "All");
     const topicVal = (document.getElementById("topicSel") ? document.getElementById("topicSel").value : "All");
     const rawCat = (e.category || "").trim();
