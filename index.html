@@ -350,6 +350,7 @@
     <span>Orchid Exam Prep</span>
   </a>
   <div class="hdr-actions">
+    <button id="userHdrPill" class="hdr-btn hidden" onclick="openProfileModal()" style="background:rgba(255,255,255,0.16);border-color:rgba(255,255,255,0.35);font-weight:700;display:inline-flex;align-items:center;gap:6px;"></button>
     <button id="darkBtn" class="hdr-btn icon" onclick="toggleDark()" title="Toggle Dark Mode">🌙</button>
     <button id="installBtn" class="hdr-btn install hidden" onclick="installApp()">Install</button>
     <button id="authHdrBtn" class="hdr-btn" onclick="openAuthModal()">Sign In</button>
@@ -507,6 +508,18 @@
       <div id="homeMsg" class="err"></div>
     </div>
     <div id="examList"><div class="card"><p class="sub" style="margin:0;">Loading exams...</p></div></div>
+
+    <!-- Personal Exam History (auto-tracked per account) -->
+    <div class="card" id="myHistoryCard" style="margin-top:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;font-size:16px;">📊 My Exam History</h2>
+          <p class="sub" style="margin:2px 0 0;">Your recent scores, right/wrong breakdown &amp; progress.</p>
+        </div>
+        <button class="btn ghost sm hidden" id="clearHistBtn" onclick="clearMyHistory()">Clear</button>
+      </div>
+      <div id="myHistoryList" style="margin-top:10px;"><p class="sub" style="margin:0;">Take your first exam to start tracking progress here!</p></div>
+    </div>
   </div>
 
   <!-- Weekly Mega Exams View -->
@@ -998,19 +1011,109 @@ async function loadProfile() {
   renderAccountUI();
 }
 
+function getHistKey() {
+  const em = (state.profile && state.profile.email) ? state.profile.email.toLowerCase() : "guest";
+  return `orchid_hist_v1_${em}`;
+}
+function readMyHistory() {
+  try { return JSON.parse(localStorage.getItem(getHistKey()) || "[]"); } catch (e) { return []; }
+}
+function saveMyHistory(entry) {
+  try {
+    const arr = readMyHistory();
+    arr.unshift(entry);
+    localStorage.setItem(getHistKey(), JSON.stringify(arr.slice(0, 50)));
+  } catch (e) {}
+  renderMyHistory();
+}
+function clearMyHistory() {
+  if (!confirm("Clear your exam history on this device?")) return;
+  try { localStorage.removeItem(getHistKey()); } catch (e) {}
+  renderMyHistory();
+}
+function renderMyHistory() {
+  const box = document.getElementById("myHistoryList");
+  const clr = document.getElementById("clearHistBtn");
+  if (!box) return;
+  const rows = readMyHistory();
+  if (clr) clr.classList.toggle("hidden", !rows.length);
+  if (!rows.length) {
+    box.innerHTML = `<p class="sub" style="margin:0;">Take your first exam to start tracking scores &amp; accuracy here!</p>`;
+    return;
+  }
+  box.innerHTML = rows.slice(0, 10).map(r => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;border:1px solid var(--border);margin-bottom:6px;flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:700;font-size:13.5px;">${esc(r.title)}</div>
+        <div style="font-size:11.5px;color:var(--muted);">${esc(r.date)} &bull; ${r.right} Right &bull; ${r.wrong} Wrong</div>
+      </div>
+      <div style="text-align:right;">
+        <span class="badge ${r.acc >= 60 ? 'green' : 'red'}">Score: ${r.score}</span>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${r.acc}% acc</div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function openProfileModal() {
+  if (!state.profile) { openAuthModal(); return; }
+  const pro = isProActive();
+  const nm = state.profile.full_name || (state.profile.email ? state.profile.email.split("@")[0] : "Student");
+  document.getElementById("pmName").textContent = nm;
+  document.getElementById("pmEmail").textContent = state.profile.email || "";
+  const pb = document.getElementById("pmPlanBadge");
+  const vu = document.getElementById("pmValidUntil");
+  const up = document.getElementById("pmUpgradeBtn");
+  if (pro) {
+    pb.textContent = "★ PRO Active";
+    pb.className = "badge gold";
+    vu.textContent = state.profile.pro_until
+      ? "Valid until: " + new Date(state.profile.pro_until).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+      : "Lifetime Access";
+    if (up) up.classList.add("hidden");
+  } else {
+    pb.textContent = "FREE Account";
+    pb.className = "badge";
+    vu.textContent = "2 free random exams / day";
+    if (up) up.classList.remove("hidden");
+  }
+  const hist = readMyHistory();
+  const avgAcc = hist.length ? Math.round(hist.reduce((s, r) => s + Number(r.acc || 0), 0) / hist.length) : 0;
+  document.getElementById("pmExams").textContent = hist.length;
+  document.getElementById("pmAcc").textContent = avgAcc + "%";
+  const stEl = document.getElementById("streakPill");
+  const stMatch = stEl ? (stEl.textContent || "").match(/\d+/) : null;
+  document.getElementById("pmStreak").textContent = stMatch ? stMatch[0] : "0";
+  document.getElementById("profileModal").classList.remove("hidden");
+}
+function closeProfileModal() { document.getElementById("profileModal").classList.add("hidden"); }
+
 function renderAccountUI() {
   const authBtn = document.getElementById("authHdrBtn");
   const proBtn = document.getElementById("proHdrBtn");
+  const pill = document.getElementById("userHdrPill");
   if (state.profile) {
+    const pro = isProActive();
+    const nm = state.profile.full_name || (state.profile.email ? state.profile.email.split("@")[0] : "Student");
+    const shortNm = nm.length > 14 ? nm.slice(0, 14) + "…" : nm;
+    if (pill) {
+      pill.classList.remove("hidden");
+      pill.style.display = "inline-flex";
+      pill.innerHTML = `👤 ${esc(shortNm)} <span style="font-size:10px;padding:1px 6px;border-radius:999px;background:${pro ? '#F59E0B' : 'rgba(255,255,255,0.22)'};color:${pro ? '#111827' : '#fff'};">${pro ? 'PRO' : 'FREE'}</span>`;
+    }
     authBtn.textContent = "Sign Out"; authBtn.onclick = signOut;
-    proBtn.classList.toggle("hidden", isProActive());
+    if (proBtn) proBtn.classList.toggle("hidden", pro);
   } else {
+    if (pill) { pill.classList.add("hidden"); pill.style.display = "none"; }
     authBtn.textContent = "Sign In"; authBtn.onclick = openAuthModal;
-    proBtn.classList.remove("hidden");
+    if (proBtn) proBtn.classList.remove("hidden");
   }
   const lbl = state.profile ? "☁ Cloud-synced to your account" : "Saved on this device (Sign in to cloud-sync)";
-  document.getElementById("mbSyncLabel").textContent = lbl;
-  document.getElementById("bmSyncLabel").textContent = lbl;
+  const mbLbl = document.getElementById("mbSyncLabel");
+  const bmLbl = document.getElementById("bmSyncLabel");
+  if (mbLbl) mbLbl.textContent = lbl;
+  if (bmLbl) bmLbl.textContent = lbl;
+  renderMyHistory();
 }
 
 function openUpgradeModal() {
@@ -1320,7 +1423,13 @@ async function loadFreeExamCard() {
       }
     }
     const pro = isProActive();
+    const freeTitle = card.querySelector("h2");
+    const freeSub = card.querySelector("p.sub");
+    const freeTag = card.querySelector(".badge.green");
     if (pro) {
+      if (freeTag) freeTag.classList.add("hidden");
+      if (freeTitle) freeTitle.textContent = "PRO Custom Exam Builder Ready";
+      if (freeSub) freeSub.innerHTML = "Generate <strong>20 / 50 / 100 / 200 shuffled questions</strong> with BCS-standard timing anytime.";
       badge.textContent = "★ PRO Unlimited";
       badge.className = "badge gold";
       btn.textContent = "Open Custom Builder";
@@ -1702,6 +1811,15 @@ async function submitExam() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || "Grading failed");
     bumpStreak();
+    const totAns = Number(data.correct_count || 0) + Number(data.wrong_count || 0);
+    saveMyHistory({
+      title: (state.activeExam && state.activeExam.title) || "Exam",
+      score: data.score,
+      right: Number(data.correct_count || 0),
+      wrong: Number(data.wrong_count || 0),
+      acc: totAns > 0 ? Math.round((Number(data.correct_count || 0) / totAns) * 100) : 0,
+      date: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) + " " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+    });
     await saveMistakesToBook(state.activeExam, data.mistakes);
     document.getElementById("resSub").textContent = `${state.activeExam.title} • -${data.negative_mark} / wrong`;
     document.getElementById("resScore").textContent = data.score;
@@ -1902,5 +2020,42 @@ loadProfile()
     document.getElementById("examList").innerHTML = `<div class="card"><p class="err" style="margin:0;">${esc(e.message)}</p></div>`;
   });
 </script>
+
+<!-- Student Profile / Account Modal -->
+<div id="profileModal" class="modal hidden" onclick="if(event.target===this)closeProfileModal()">
+  <div class="modal-card" style="max-width:420px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="margin:0;">👤 My Account</h2>
+      <button class="btn ghost sm" onclick="closeProfileModal()">Close</button>
+    </div>
+    <div style="padding:14px;border-radius:12px;background:rgba(83,36,184,0.06);border:1px solid var(--border);margin-bottom:12px;">
+      <div style="font-size:18px;font-weight:800;" id="pmName">Student</div>
+      <div class="sub" style="margin:2px 0 8px;" id="pmEmail">-</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="badge" id="pmPlanBadge">FREE</span>
+        <span style="font-size:12px;color:var(--muted);" id="pmValidUntil"></span>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;text-align:center;">
+      <div style="padding:10px 6px;border-radius:10px;border:1px solid var(--border);">
+        <div style="font-size:18px;font-weight:800;color:#5324B8;" id="pmExams">0</div>
+        <div style="font-size:11px;color:var(--muted);">Exams</div>
+      </div>
+      <div style="padding:10px 6px;border-radius:10px;border:1px solid var(--border);">
+        <div style="font-size:18px;font-weight:800;color:#10B981;" id="pmAcc">0%</div>
+        <div style="font-size:11px;color:var(--muted);">Avg Accuracy</div>
+      </div>
+      <div style="padding:10px 6px;border-radius:10px;border:1px solid var(--border);">
+        <div style="font-size:18px;font-weight:800;color:#F59E0B;" id="pmStreak">0</div>
+        <div style="font-size:11px;color:var(--muted);">Streak</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn amber" id="pmUpgradeBtn" style="flex:1;" onclick="closeProfileModal();openUpgradeModal();">Unlock Pro (৳49/mo)</button>
+      <button class="btn danger" style="flex:1;" onclick="closeProfileModal();signOut();">Sign Out</button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
