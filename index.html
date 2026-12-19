@@ -565,6 +565,23 @@
         <button class="btn ghost" onclick="switchTab('exams')">Try Free Model Tests</button>
       </div>
     </div>
+    <!-- Auto Balanced Full Model Test (25% Bangla + 25% English + 25% Math + 25% GK) -->
+    <div id="balancedBuilderCard" class="card" style="border:1.5px solid #5324B8;background:linear-gradient(135deg,rgba(83,36,184,0.06),rgba(16,185,129,0.05));margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+        <div>
+          <span class="badge gold">★ PRO &bull; 25% × 4 BALANCED</span>
+          <h2 style="margin:6px 0 4px;">🎯 Auto Balanced Full Model Test</h2>
+          <p class="sub" style="margin:0;">Pulls equal quarters from <strong>Bangla (25%) + English (25%) + Math (25%) + GK (25%)</strong> automatically from your Question Bank.</p>
+        </div>
+      </div>
+      <div class="cnt-grid" style="margin-top:12px;">
+        <button class="btn emerald" onclick="beginBalancedExam(40)">40 Qs (10×4)<br><span style="font-size:11px;opacity:.85;">24 min</span></button>
+        <button class="btn" onclick="beginBalancedExam(80)">80 Qs (20×4)<br><span style="font-size:11px;opacity:.85;">48 min</span></button>
+        <button class="btn amber" onclick="beginBalancedExam(100)">100 Qs (25×4)<br><span style="font-size:11px;opacity:.85;">60 min</span></button>
+      </div>
+      <div id="balMsg" class="err" style="margin-top:6px;"></div>
+    </div>
+
     <div id="customBuilderCard" class="card">
       <h2>⚡ Custom Exam Builder <span class="badge gold">★ PRO</span></h2>
       <p class="sub">Pick your subject, question count, and practice with real BCS-standard timing (36 sec / question).</p>
@@ -1409,6 +1426,8 @@ async function loadBankSummary() {
   if (gate && card) {
     gate.classList.toggle("hidden", pro);
     card.classList.toggle("hidden", !pro);
+    const balCard = document.getElementById("balancedBuilderCard");
+    if (balCard) balCard.classList.toggle("hidden", !pro);
   }
   if (!pro) return;
   const sel = document.getElementById("ceCat");
@@ -1579,6 +1598,54 @@ async function beginFreeRandomExam() {
     loadFreeExamCard();
   } catch (e) {
     msg.textContent = e.message;
+  }
+}
+
+
+async function beginBalancedExam(total) {
+  const msg = document.getElementById("balMsg");
+  const neg = Number((document.getElementById("ceNeg") && document.getElementById("ceNeg").value) || 0.5);
+  if (msg) msg.textContent = "Building 25% × 4 balanced model test...";
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/start_balanced_exam`, {
+      method: "POST", headers: hdrs(),
+      body: JSON.stringify({ p_total: total })
+    });
+    const rows = await res.json();
+    if (!res.ok) {
+      if (rows && rows.message && rows.message.toLowerCase().includes("pro")) {
+        if (msg) msg.textContent = "";
+        handleLockedClick(); return;
+      }
+      throw new Error((rows && rows.message) || "Failed to build balanced exam.");
+    }
+    if (!Array.isArray(rows) || !rows.length) {
+      if (msg) msg.textContent = "Enable Question Bank folders (Bangla, English, Math, GK) first.";
+      return;
+    }
+    if (msg) msg.textContent = "";
+    const mins = Math.max(1, Math.round((rows.length * 36) / 60));
+    state.isCustomExam = true;
+    state.customNeg = neg;
+    state.activeExam = {
+      id: "balanced",
+      title: `Auto Balanced Model Test (${rows.length} Qs)`,
+      category: "Balanced (25% × 4)",
+      duration_minutes: mins,
+      negative_mark: neg
+    };
+    state.questions = rows;
+    state.answers = {};
+    state.confidence = {};
+    document.getElementById("activeTitle").textContent = state.activeExam.title;
+    document.getElementById("activeMeta").textContent = `${rows.length} Qs • ${mins} min • Bangla/English/Math/GK • -${neg}`;
+    renderQuestions();
+    state.secondsLeft = mins * 60;
+    startTimer();
+    showOnly("examView");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (e) {
+    if (msg) msg.textContent = e.message;
   }
 }
 
