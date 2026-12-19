@@ -1316,6 +1316,7 @@ function renderExamCardHTML(e, pro) {
           ${mega ? `<span class="badge mega">🏆 MEGA</span>` : ``}
           ${e.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
           <span class="badge red">-${e.negative_mark}</span>
+          ${getCompletedMap()[e.id] != null ? `<span class="badge green">✓ Completed • Score: ${getCompletedMap()[e.id]}</span>` : ``}
         </div>
         <div class="exam-title">${esc(e.title)}</div>
         <div class="exam-meta">${qc}${e.duration_minutes} min &bull; ${(Number(e.total_attempts || 0) >= 20) ? `👥 ${e.total_attempts} attempted` : `✨ Open Now`}</div>
@@ -1324,7 +1325,9 @@ function renderExamCardHTML(e, pro) {
         <button class="btn ghost sm" onclick="viewBoard('${e.id}','${escAttr(e.title)}')">Ranking</button>
         ${locked
           ? `<button class="btn amber sm" onclick="handleLockedClick()">🔒 Unlock Pro</button>`
-          : `<button class="btn emerald sm" onclick="startPractice('${e.id}')">Practice</button><button class="btn sm" onclick="requestStartExam('${e.id}')">Start Exam</button>`}
+          : (getCompletedMap()[e.id] != null
+              ? `<button class="btn emerald sm" onclick="startPractice('${e.id}')">Practice / Review</button>`
+              : `<button class="btn sm" onclick="requestStartExam('${e.id}')">Start Exam</button>`)}
       </div>
     </div>
   `;
@@ -1355,6 +1358,7 @@ function renderMegaCardHTML(e, pro, isLive) {
           <span class="badge">${esc(e.category)}</span>
           ${e.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
           <span class="badge red">-${e.negative_mark}</span>
+          ${getCompletedMap()[e.id] != null ? `<span class="badge green">✓ Completed • Score: ${getCompletedMap()[e.id]}</span>` : ``}
           ${isDone ? `<span class="badge green">✓ Completed • Score: ${doneScore}</span>` : ``}
         </div>
         <div class="exam-title">${esc(e.title)}</div>
@@ -1438,7 +1442,9 @@ function renderExams() {
           <button class="btn ghost sm" onclick="viewBoard('${e.id}','${escAttr(e.title)}')">Ranking</button>
           ${locked
             ? `<button class="btn amber sm" onclick="handleLockedClick()">🔒 Unlock Pro</button>`
-            : `<button class="btn emerald sm" onclick="startPractice('${e.id}')">Practice</button><button class="btn sm" onclick="requestStartExam('${e.id}')">Start Exam</button>`}
+            : (getCompletedMap()[e.id] != null
+              ? `<button class="btn emerald sm" onclick="startPractice('${e.id}')">Practice / Review</button>`
+              : `<button class="btn sm" onclick="requestStartExam('${e.id}')">Start Exam</button>`)}
         </div>
       </div>
     `;
@@ -1992,7 +1998,7 @@ async function submitExam() {
     if (!res.ok) throw new Error(data.message || "Grading failed");
     bumpStreak();
     const totAns = Number(data.correct_count || 0) + Number(data.wrong_count || 0);
-    if (!state.isCustomExam && state.activeExam && isMegaExam(state.activeExam)) {
+    if (!state.isCustomExam && state.activeExam && state.activeExam.id) {
       markExamCompleted(state.activeExam.id, data.score);
     }
     saveMyHistory({
