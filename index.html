@@ -1293,10 +1293,19 @@ async function loadExams() {
   });
   if (!res.ok) throw new Error("Unable to load exams.");
   state.exams = await res.json();
+  state.upcomingExams = [];
+  try {
+    const upRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_upcoming_exams`, {
+      method: "POST", headers: hdrs(), body: "{}"
+    });
+    if (upRes.ok) state.upcomingExams = await upRes.json() || [];
+  } catch (e) {}
   renderCategories();
   renderExams();
+  renderMegaExams();
   updateCounts();
   loadFreeExamCard();
+  startMegaCountdownTimer();
 }
 
 
@@ -1358,7 +1367,6 @@ function renderMegaCardHTML(e, pro, isLive) {
           <span class="badge">${esc(e.category)}</span>
           ${e.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
           <span class="badge red">-${e.negative_mark}</span>
-          ${getCompletedMap()[e.id] != null ? `<span class="badge green">✓ Completed • Score: ${getCompletedMap()[e.id]}</span>` : ``}
           ${isDone ? `<span class="badge green">✓ Completed • Score: ${doneScore}</span>` : ``}
         </div>
         <div class="exam-title">${esc(e.title)}</div>
@@ -1375,22 +1383,86 @@ function renderMegaCardHTML(e, pro, isLive) {
     </div>
   `;
 }
+let megaCountdownIv = null;
+function formatBDShort(iso) {
+  try {
+    return new Date(iso).toLocaleString("en-GB", {
+      timeZone: "Asia/Dhaka", weekday: "short", day: "2-digit", month: "short",
+      hour: "numeric", minute: "2-digit", hour12: true
+    }) + " BD";
+  } catch (e) { return iso; }
+}
+function formatCountdownText(ms) {
+  if (ms <= 0) return "Starting now...";
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return (d > 0 ? `${d}d ` : "") + `${String(h).padStart(2,"0")}h ${String(m).padStart(2,"0")}m ${String(sec).padStart(2,"0")}s`;
+}
+function startMegaCountdownTimer() {
+  if (megaCountdownIv) clearInterval(megaCountdownIv);
+  const upcoming = (state.upcomingExams || []).filter(isMegaExam);
+  if (!upcoming.length) return;
+  megaCountdownIv = setInterval(() => {
+    const els = document.querySelectorAll("[data-mega-pub]");
+    let refreshNeeded = false;
+    els.forEach(el => {
+      const target = new Date(el.dataset.megaPub).getTime();
+      const diff = target - Date.now();
+      if (diff <= 0) refreshNeeded = true;
+      el.textContent = formatCountdownText(diff);
+    });
+    if (refreshNeeded) {
+      clearInterval(megaCountdownIv);
+      megaCountdownIv = null;
+      loadExams().catch(() => {});
+    }
+  }, 1000);
+}
 function renderMegaExams() {
   const box = document.getElementById("megaExamList");
   if (!box) return;
+  const upcoming = (state.upcomingExams || []).filter(isMegaExam);
   const megas = state.exams.filter(isMegaExam);
-  if (!megas.length) {
+  let html = "";
+  if (upcoming.length) {
+    const nxt = upcoming[0];
+    const diff = new Date(nxt.publish_at).getTime() - Date.now();
+    html += `<div style="margin:4px 0 8px;font-size:13px;font-weight:800;color:#5B21B6;">⏰ UPCOMING SCHEDULED MEGA</div>`;
+    html += `
+      <div class="exam-item mega-card" style="border:2px dashed #8B5CF6;background:linear-gradient(135deg,#F5F3FF,#FFFFFF);">
+        <div>
+          <div>
+            <span class="badge mega">⏰ COMING SOON</span>
+            <span class="badge">${esc(nxt.category)}</span>
+            ${nxt.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
+            <span class="badge red">-${nxt.negative_mark}</span>
+          </div>
+          <div class="exam-title">${esc(nxt.title)}</div>
+          <div class="exam-meta">${nxt.q_count != null ? `${nxt.q_count} Qs • ` : ""}${nxt.duration_minutes} min &bull; Opens ${esc(formatBDShort(nxt.publish_at))}</div>
+        </div>
+        <div class="row" style="align-items:center;">
+          <span class="badge" style="background:#5B21B6;color:#fff;font-size:12.5px;padding:6px 12px;" data-mega-pub="${escAttr(nxt.publish_at)}">${formatCountdownText(diff)}</span>
+        </div>
+      </div>
+    `;
+  }
+  if (!megas.length && !upcoming.length) {
     box.innerHTML = `<div class="card"><p class="sub" style="margin:0;">No Weekly Mega exams published yet. Check back soon or try a Model Test!</p></div>`;
     return;
   }
-  const pro = isProActive();
-  const live = megas[0];
-  const past = megas.slice(1);
-  let html = `<div style="margin:4px 0 8px;font-size:13px;font-weight:800;color:#6D28D9;">THIS WEEK'S LIVE MEGA EXAM</div>`;
-  html += renderMegaCardHTML(live, pro, true);
-  if (past.length) {
-    html += `<div style="margin:18px 0 8px;font-size:13px;font-weight:800;color:var(--muted);">📁 Past Mega Archive (${past.length})</div>`;
-    html += past.map(e => renderMegaCardHTML(e, pro, false)).join("");
+  if (megas.length) {
+    const pro = isProActive();
+    const live = megas[0];
+    const past = megas.slice(1);
+    html += `<div style="margin:${upcoming.length ? '18px' : '4px'} 0 8px;font-size:13px;font-weight:800;color:#6D28D9;">THIS WEEK'S LIVE MEGA EXAM</div>`;
+    html += renderMegaCardHTML(live, pro, true);
+    if (past.length) {
+      html += `<div style="margin:18px 0 8px;font-size:13px;font-weight:800;color:var(--muted);">📁 Past Mega Archive (${past.length})</div>`;
+      html += past.map(e => renderMegaCardHTML(e, pro, false)).join("");
+    }
   }
   box.innerHTML = html;
 }
