@@ -1364,7 +1364,7 @@ function renderMegaCardHTML(e, pro, isLive) {
       <div>
         <div>
           ${isLive ? `<span class="badge" style="background:#DC2626;color:#fff;">🔴 LIVE NOW</span>` : `<span class="badge">Archive</span>`}
-          <span class="badge">${esc(e.category)}</span>
+          <span class="badge" style="background:#EDE9FE;color:#5B21B6;">ALL JOBS</span>
           ${e.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
           <span class="badge red">-${e.negative_mark}</span>
           ${isDone ? `<span class="badge green">✓ Completed • Score: ${doneScore}</span>` : ``}
@@ -1436,7 +1436,7 @@ function renderMegaExams() {
         <div>
           <div>
             <span class="badge mega">⏰ COMING SOON</span>
-            <span class="badge">${esc(nxt.category)}</span>
+            <span class="badge" style="background:#EDE9FE;color:#5B21B6;">ALL JOBS</span>
             ${nxt.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
             <span class="badge red">-${nxt.negative_mark}</span>
           </div>
