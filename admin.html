@@ -76,6 +76,34 @@
     padding: 4px 11px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer;
   }
   .adm-cat.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  .badge.free { background: #ECFDF5; color: #059669; }
+  .badge.mega { background: #F3E8FF; color: #6D28D9; }
+  .badge.sched { background: #EDE9FE; color: #5B21B6; }
+  .badge.draft { background: #E2E8F0; color: #475569; }
+  .badge.warn { background: #FEF3C7; color: #B45309; }
+  .badge.exp { background: #FEE2E2; color: #B91C1C; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+  @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-card { background: #F8FAFC; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; border-top: 3px solid var(--primary); }
+  .kpi-card.kpi-pro { border-top-color: #F59E0B; background: #FFFBEB; }
+  .kpi-card.kpi-free { border-top-color: #10B981; background: #ECFDF5; }
+  .kpi-card.kpi-exp { border-top-color: #EF4444; background: #FEF2F2; }
+  .kpi-num { font-size: 24px; font-weight: 800; line-height: 1.1; color: var(--navy); }
+  .kpi-lbl { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.03em; }
+
+  .sec-box { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-top: 14px; background: #fff; }
+  .sec-box.sec-pro { border-color: #FCD34D; }
+  .sec-box.sec-free { border-color: #A7F3D0; }
+  .sec-head { padding: 10px 14px; font-size: 13.5px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+  .sec-pro .sec-head { background: #FFFBEB; color: #92400E; border-bottom: 1px solid #FDE68A; }
+  .sec-free .sec-head { background: #ECFDF5; color: #065F46; border-bottom: 1px solid #A7F3D0; }
+  .sec-body { padding: 0 10px 10px; overflow-x: auto; }
+  .sched-box { background: #F5F3FF; border: 1px solid #DDD6FE; border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+  .inline-sched { margin-top: 10px; padding: 10px 12px; background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 10px; width: 100%; }
+  .ex-card-wrap { margin-bottom: 10px; }
+  .adm-status-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 </style>
 </head>
 <body>
@@ -118,6 +146,7 @@
         <button class="btn ghost sm" onclick="refreshExams()">↻ Refresh</button>
       </div>
       <div id="adminCatBar" class="adm-cats"></div>
+      <div id="adminStatusBar" class="adm-status-bar"></div>
       <div id="adminExamCards"><p class="sub" style="margin:0;">Loading exams...</p></div>
       <div id="previewWrap" class="hidden" style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -181,10 +210,21 @@
           <input id="exNeg" type="number" value="0.25" step="0.05" min="0">
         </div>
       </div>
+      <div class="grid2" style="margin-top:8px;">
+        <div>
+          <label>Publish Mode</label>
+          <select id="exPubMode" onchange="toggleCreateSchedule()">
+            <option value="now">Publish Immediately (LIVE)</option>
+            <option value="schedule">⏰ Schedule Date &amp; Time (BD Time)</option>
+            <option value="draft">Save as Draft (Hidden)</option>
+          </select>
+        </div>
+        <div id="exSchedWrap" class="hidden">
+          <label>Auto-Publish Date &amp; Time (Asia/Dhaka)</label>
+          <input id="exPublishAt" type="datetime-local">
+        </div>
+      </div>
       <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;">
-        <label style="display:flex;align-items:center;gap:8px;margin:0;">
-          <input id="exPub" type="checkbox" checked style="width:auto;"> Publish immediately
-        </label>
         <label style="display:flex;align-items:center;gap:8px;margin:0;color:#B45309;">
           <input id="exPro" type="checkbox" style="width:auto;"> ★ Paid / Pro Only Exam
         </label>
@@ -329,35 +369,51 @@
       <div id="resultsTable" style="overflow-x:auto;margin-top:10px;"></div>
     </div>
 
-    <!-- Student Pro Management -->
+    <!-- Student Pro Management Dashboard -->
     <div class="card hidden" id="sec-pro">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <div>
-          <h2>Student Pro Activation (bKash / Nagad)</h2>
-          <p class="sub" style="margin:0;">Activate or revoke Pro access after confirming payment.</p>
+          <h2 style="margin-bottom:2px;">Student &amp; Pro Dashboard</h2>
+          <p class="sub" style="margin:0;">Monitor Free vs PRO students and activate bKash / Nagad payments.</p>
         </div>
-        <button class="btn ghost sm" onclick="refreshStudents()">Refresh List</button>
+        <button class="btn ghost sm" onclick="refreshStudents()">↻ Refresh List</button>
       </div>
-      <div class="grid3" style="margin-top:10px;">
-        <div><label>Student Email</label><input id="proEmail" type="email" placeholder="student@example.com"></div>
-        <div>
-          <label>Duration</label>
-          <select id="proDays" onchange="toggleProDate()">
-            <option value="30">30 Days (৳49)</option>
-            <option value="90">90 Days</option>
-            <option value="180">180 Days (৳199)</option>
-            <option value="365">365 Days</option>
-            <option value="custom">Custom Exact Date...</option>
-          </select>
-          <input id="proCustomDate" type="date" class="hidden" style="margin-top:6px;">
-        </div>
-        <div style="display:flex;align-items:flex-end;gap:8px;">
-          <button class="btn amber" style="margin-top:0;flex:1;" onclick="setProByForm(true)">Activate Pro</button>
-          <button class="btn danger" style="margin-top:0;" onclick="setProByForm(false)">Revoke</button>
-        </div>
+
+      <div id="proKpiGrid" class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-num" id="kpiTotal">—</div><div class="kpi-lbl">Total Users</div></div>
+        <div class="kpi-card kpi-pro"><div class="kpi-num" id="kpiPro">—</div><div class="kpi-lbl">★ Active PRO</div></div>
+        <div class="kpi-card kpi-free"><div class="kpi-num" id="kpiFree">—</div><div class="kpi-lbl">Free Users</div></div>
+        <div class="kpi-card kpi-exp"><div class="kpi-num" id="kpiExp">—</div><div class="kpi-lbl">Expiring (7d)</div></div>
       </div>
-      <div id="proMsg"></div>
-      <div id="studentTable" style="overflow-x:auto;"></div>
+
+      <div style="background:#F8FAFC;border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-top:8px;">
+        <div style="font-size:12.5px;font-weight:800;color:var(--navy);margin-bottom:4px;">Quick Activate / Revoke (bKash / Nagad)</div>
+        <div class="grid3">
+          <div><label style="margin-top:4px;">Student Email</label><input id="proEmail" name="student_pro_email" type="email" autocomplete="off" placeholder="student@example.com"></div>
+          <div>
+            <label style="margin-top:4px;">Duration</label>
+            <select id="proDays" onchange="toggleProDate()">
+              <option value="30">30 Days (৳49)</option>
+              <option value="90">90 Days</option>
+              <option value="180">180 Days (৳199)</option>
+              <option value="365">365 Days</option>
+              <option value="custom">Custom Exact Date...</option>
+            </select>
+            <input id="proCustomDate" type="date" class="hidden" style="margin-top:6px;">
+          </div>
+          <div style="display:flex;align-items:flex-end;gap:8px;">
+            <button class="btn amber" style="margin-top:0;flex:1;" onclick="setProByForm(true)">Activate Pro</button>
+            <button class="btn danger" style="margin-top:0;" onclick="setProByForm(false)">Revoke</button>
+          </div>
+        </div>
+        <div id="proMsg"></div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <input id="studentSearch" name="student_search_q" type="search" autocomplete="off" placeholder="Search students by name or email..." oninput="renderStudentDashboard()">
+      </div>
+
+      <div id="studentTable"></div>
     </div>
   </div>
 </main>
@@ -431,6 +487,9 @@ function logout() {
 
 
 let adminActiveCat = "All";
+let adminActiveStatus = "All";
+let adminStudentRows = [];
+let openSchedExamId = "";
 const ADM_CATS = ["All", "BCS", "Bank", "Primary", "NTRCA", "Bangla", "English", "Math", "GK"];
 
 function switchAdminTab(tab) {
@@ -442,6 +501,60 @@ function switchAdminTab(tab) {
   if (tab === "results") refreshResults();
 }
 
+function isAdminMega(r) {
+  const t = ((r && r.title) || "").toLowerCase();
+  return t.includes("mega") || t.includes("weekly");
+}
+
+function getExamState(r) {
+  if (!r || !r.is_published) return "draft";
+  if (r.publish_at && new Date(r.publish_at).getTime() > Date.now()) return "scheduled";
+  return "live";
+}
+
+function formatBDDateTime(iso) {
+  if (!iso) return "";
+  try {
+    return new Date(iso).toLocaleString("en-GB", {
+      timeZone: "Asia/Dhaka", day: "2-digit", month: "short", year: "numeric",
+      hour: "numeric", minute: "2-digit", hour12: true
+    });
+  } catch (e) { return iso.slice(0, 16).replace("T", " "); }
+}
+
+function toBDInputValue(iso) {
+  try {
+    const d = iso ? new Date(iso) : getNextFridayBD();
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hour12: false
+    }).formatToParts(d);
+    const get = t => (parts.find(p => p.type === t) || {}).value || "00";
+    const hh = get("hour") === "24" ? "00" : get("hour");
+    return `${get("year")}-${get("month")}-${get("day")}T${hh}:${get("minute")}`;
+  } catch (e) { return ""; }
+}
+
+function getNextFridayBD() {
+  const now = new Date();
+  const bdNow = new Date(now.getTime() + 6 * 3600000);
+  const dow = bdNow.getUTCDay(); // 5 = Friday
+  let days = (5 - dow + 7) % 7;
+  if (days === 0 && bdNow.getUTCHours() >= 10) days = 7;
+  bdNow.setUTCDate(bdNow.getUTCDate() + days);
+  bdNow.setUTCHours(10, 0, 0, 0);
+  return new Date(bdNow.getTime() - 6 * 3600000);
+}
+
+function toggleCreateSchedule() {
+  const mode = document.getElementById("exPubMode").value;
+  const wrap = document.getElementById("exSchedWrap");
+  const inp = document.getElementById("exPublishAt");
+  const show = mode === "schedule";
+  wrap.classList.toggle("hidden", !show);
+  if (show && !inp.value) inp.value = toBDInputValue(null);
+}
+
 function renderAdminCats() {
   const bar = document.getElementById("adminCatBar");
   if (!bar) return;
@@ -450,6 +563,24 @@ function renderAdminCats() {
   bar.innerHTML = all.map(c =>
     `<button class="adm-cat ${adminActiveCat === c ? 'active' : ''}" onclick="setAdminCat('${escAttr(c)}')">${esc(c)}</button>`
   ).join("");
+  const sbar = document.getElementById("adminStatusBar");
+  if (sbar) {
+    const cnt = { All: adminExamRows.length, live: 0, scheduled: 0, draft: 0, mega: 0 };
+    adminExamRows.forEach(r => {
+      cnt[getExamState(r)]++;
+      if (isAdminMega(r)) cnt.mega++;
+    });
+    const pills = [
+      ["All", `All (${cnt.All})`],
+      ["live", `🔴 Live (${cnt.live})`],
+      ["scheduled", `⏰ Scheduled (${cnt.scheduled})`],
+      ["draft", `Draft (${cnt.draft})`],
+      ["mega", `🏆 Mega (${cnt.mega})`]
+    ];
+    sbar.innerHTML = pills.map(([k, lbl]) =>
+      `<button class="adm-cat ${adminActiveStatus === k ? 'active' : ''}" onclick="setAdminStatus('${k}')">${lbl}</button>`
+    ).join("");
+  }
 }
 
 function setAdminCat(c) {
@@ -457,37 +588,98 @@ function setAdminCat(c) {
   renderAdminCats();
   renderAdminExamCards();
 }
+function setAdminStatus(s) {
+  adminActiveStatus = s;
+  renderAdminCats();
+  renderAdminExamCards();
+}
 
 function renderAdminExamCards() {
   const listBox = document.getElementById("adminExamCards");
-  const filtered = adminActiveCat === "All"
-    ? adminExamRows
-    : adminExamRows.filter(r => {
-        const main = (r.category || "").split(" - ")[0].trim().toLowerCase();
-        return main === adminActiveCat.toLowerCase() || (r.category || "").toLowerCase() === adminActiveCat.toLowerCase();
-      });
+  const filtered = adminExamRows.filter(r => {
+    const main = (r.category || "").split(" - ")[0].trim().toLowerCase();
+    const catOk = adminActiveCat === "All" || main === adminActiveCat.toLowerCase() || (r.category || "").toLowerCase() === adminActiveCat.toLowerCase();
+    if (!catOk) return false;
+    if (adminActiveStatus === "All") return true;
+    if (adminActiveStatus === "mega") return isAdminMega(r);
+    return getExamState(r) === adminActiveStatus;
+  });
   if (!filtered.length) {
-    listBox.innerHTML = `<p class="sub" style="margin:0;">No exam sets in <strong>${esc(adminActiveCat)}</strong> yet.</p>`;
+    listBox.innerHTML = `<p class="sub" style="margin:0;">No matching exam sets found.</p>`;
     return;
   }
-  listBox.innerHTML = filtered.map(r => `
-    <div class="ex-card">
-      <div>
-        <div>
-          <span class="badge cat">${esc(r.category)}</span>
-          <span class="badge ${r.is_published ? 'pub' : ''}">${r.is_published ? 'LIVE' : 'DRAFT'}</span>
-          <span class="badge neg">-${r.negative_mark}</span>
+  listBox.innerHTML = filtered.map(r => {
+    const st = getExamState(r);
+    const mega = isAdminMega(r);
+    const statusBadge = st === "live"
+      ? `<span class="badge pub">🔴 LIVE</span>`
+      : st === "scheduled"
+        ? `<span class="badge sched">⏰ ${esc(formatBDDateTime(r.publish_at))}</span>`
+        : `<span class="badge draft">DRAFT</span>`;
+    const schedOpen = openSchedExamId === r.id;
+    return `
+      <div class="ex-card-wrap">
+        <div class="ex-card" style="margin-bottom:0;${st === 'scheduled' ? 'border-color:#C4B5FD;background:#FAF5FF;' : ''}">
+          <div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+              <span class="badge cat">${esc(r.category)}</span>
+              ${mega ? `<span class="badge mega">🏆 MEGA</span>` : ``}
+              ${r.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge free">FREE</span>`}
+              ${statusBadge}
+              <span class="badge neg">-${r.negative_mark}</span>
+            </div>
+            <div class="ex-title">${esc(r.title)}</div>
+            <div class="ex-meta">${r.q_count} Qs &bull; ${r.duration_minutes} min${st === 'scheduled' ? ' &bull; Auto-publishes on BD time' : ''}</div>
+          </div>
+          <div class="ex-actions">
+            <button class="btn ghost sm" onclick="toggleInlineSched('${r.id}')">⏰ Schedule</button>
+            <button class="btn ghost sm" onclick="viewExamById('${r.id}','${escAttr(r.title)}')">View / Edit</button>
+            <button class="btn emerald sm" onclick="jumpAddQuestions('${r.id}')">+ Add Qs</button>
+            <button class="btn danger sm" onclick="deleteExamById('${r.id}','${escAttr(r.title)}')">Delete</button>
+          </div>
         </div>
-        <div class="ex-title">${esc(r.title)}</div>
-        <div class="ex-meta">${r.q_count} Qs &bull; ${r.duration_minutes} min</div>
+        ${schedOpen ? `
+          <div class="inline-sched">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+              <div style="flex:1;min-width:210px;">
+                <label style="margin:0 0 4px;">Auto-Publish Date &amp; Time (Asia/Dhaka)</label>
+                <input id="schedInp-${r.id}" type="datetime-local" value="${escAttr(toBDInputValue(r.publish_at))}">
+              </div>
+              <button class="btn sm" onclick="saveInlineSched('${r.id}','schedule')">Save Schedule</button>
+              <button class="btn emerald sm" onclick="saveInlineSched('${r.id}','now')">Publish Now</button>
+              <button class="btn ghost sm" onclick="saveInlineSched('${r.id}','draft')">Move to Draft</button>
+              <button class="btn ghost sm" onclick="toggleInlineSched('')">Cancel</button>
+            </div>
+          </div>
+        ` : ``}
       </div>
-      <div class="ex-actions">
-        <button class="btn ghost sm" onclick="viewExamById('${r.id}','${escAttr(r.title)}')">View / Edit</button>
-        <button class="btn emerald sm" onclick="jumpAddQuestions('${r.id}')">+ Add Qs</button>
-        <button class="btn danger sm" onclick="deleteExamById('${r.id}','${escAttr(r.title)}')">Delete</button>
-      </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
+}
+
+function toggleInlineSched(id) {
+  openSchedExamId = (openSchedExamId === id) ? "" : id;
+  renderAdminExamCards();
+}
+
+async function saveInlineSched(examId, mode) {
+  try {
+    let isPub = true, pubAt = null;
+    if (mode === "draft") {
+      isPub = false; pubAt = null;
+    } else if (mode === "schedule") {
+      const val = document.getElementById("schedInp-" + examId).value;
+      if (!val) { alert("Pick a date & time first."); return; }
+      pubAt = new Date(val + ":00+06:00").toISOString();
+      isPub = true;
+    }
+    const msg = await rpc("admin_update_exam_schedule", {
+      p_pass: ADMIN_PASS, p_exam_id: examId, p_is_published: isPub, p_publish_at: pubAt
+    });
+    openSchedExamId = "";
+    alert(msg);
+    await refreshExams();
+  } catch (e) { alert("Error: " + e.message); }
 }
 
 let adminExamRows = [];
@@ -541,6 +733,17 @@ async function createExam() {
   if (isMega && !title.toLowerCase().includes("mega") && !title.toLowerCase().includes("weekly")) {
     title = "Weekly Mega - " + title;
   }
+  const mode = document.getElementById("exPubMode").value;
+  let isPub = mode !== "draft";
+  let pubAt = null;
+  if (mode === "schedule") {
+    const dtVal = document.getElementById("exPublishAt").value;
+    if (!dtVal) { msg.className = "err"; msg.textContent = "Pick a schedule date & time."; return; }
+    pubAt = new Date(dtVal + ":00+06:00").toISOString();
+    if (new Date(pubAt).getTime() <= Date.now()) {
+      msg.className = "err"; msg.textContent = "Schedule time must be in the future (BD Time)."; return;
+    }
+  }
   msg.className = "sub"; msg.textContent = "Creating...";
   try {
     const id = await rpc("admin_create_exam", {
@@ -548,10 +751,14 @@ async function createExam() {
       p_category: document.getElementById("exCat").value,
       p_duration_minutes: parseInt(document.getElementById("exDur").value, 10) || 20,
       p_negative_mark: parseFloat(document.getElementById("exNeg").value) || 0,
-      p_is_published: document.getElementById("exPub").checked,
-      p_is_premium: document.getElementById("exPro").checked
+      p_is_published: isPub,
+      p_is_premium: document.getElementById("exPro").checked,
+      p_publish_at: pubAt
     });
-    msg.className = "ok"; msg.textContent = "Exam created! Ready to add questions below.";
+    msg.className = "ok";
+    msg.textContent = mode === "schedule"
+      ? `Scheduled for ${formatBDDateTime(pubAt)} (BD Time)! Add questions below.`
+      : (mode === "draft" ? "Saved as Draft! Add questions below." : "Exam created & LIVE! Ready to add questions below.");
     document.getElementById("exTitle").value = "";
     await refreshExams(id);
     switchAdminTab("build");
@@ -612,18 +819,126 @@ async function uploadSingle() {
   } catch (e) { msg.className = "err"; msg.textContent = e.message; }
 }
 
+function isStudentActivePro(r) {
+  if (!r || !r.is_pro) return false;
+  if (!r.pro_until) return true;
+  return new Date(r.pro_until).getTime() > Date.now();
+}
+
+function daysLeftUntil(iso) {
+  if (!iso) return null;
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000));
+}
+
 async function refreshStudents() {
   const box = document.getElementById("studentTable");
   try {
-    const rows = await rpc("admin_list_students", { p_pass: ADMIN_PASS });
-    if (!rows.length) { box.innerHTML = `<p class="sub" style="margin-top:10px;">No registered students yet.</p>`; return; }
-    box.innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Plan</th><th>Valid Until</th></tr></thead><tbody>${
-      rows.map(r => {
-        const exp = r.pro_until ? r.pro_until.slice(0,10) : "—";
-        return `<tr><td>${esc(r.full_name)}</td><td>${esc(r.email)}</td><td>${r.is_pro ? '<span class="badge gold">PRO</span>' : '<span class="badge">Free</span>'}</td><td>${esc(exp)}</td></tr>`;
-      }).join("")
-    }</tbody></table>`;
+    adminStudentRows = await rpc("admin_list_students", { p_pass: ADMIN_PASS }) || [];
+    renderStudentDashboard();
   } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+function renderStudentDashboard() {
+  const box = document.getElementById("studentTable");
+  const all = adminStudentRows || [];
+  const q = ((document.getElementById("studentSearch") && document.getElementById("studentSearch").value) || "").trim().toLowerCase();
+
+  const allPro = all.filter(isStudentActivePro);
+  const allFree = all.filter(r => !isStudentActivePro(r));
+  const expiringSoon = allPro.filter(r => {
+    const dl = daysLeftUntil(r.pro_until);
+    return dl !== null && dl <= 7;
+  });
+
+  const setKpi = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setKpi("kpiTotal", all.length);
+  setKpi("kpiPro", allPro.length);
+  setKpi("kpiFree", allFree.length);
+  setKpi("kpiExp", expiringSoon.length);
+
+  if (!all.length) {
+    box.innerHTML = `<p class="sub" style="margin-top:12px;">No registered students yet.</p>`;
+    return;
+  }
+
+  const matchQ = r => !q || (r.full_name || "").toLowerCase().includes(q) || (r.email || "").toLowerCase().includes(q);
+  const pros = allPro.filter(matchQ).sort((a, b) => new Date(a.pro_until || 0) - new Date(b.pro_until || 0));
+  const frees = allFree.filter(matchQ);
+
+  const proHTML = pros.length
+    ? `<table><thead><tr><th>Name</th><th>Email</th><th>Valid Until</th><th>Days Left</th><th style="text-align:right;">Actions</th></tr></thead><tbody>${
+        pros.map(r => {
+          const exp = r.pro_until ? formatBDDateTime(r.pro_until).split(",")[0] : "Lifetime";
+          const dl = daysLeftUntil(r.pro_until);
+          const dlBadge = dl === null
+            ? `<span class="badge gold">∞</span>`
+            : dl <= 3
+              ? `<span class="badge exp">${dl}d left</span>`
+              : dl <= 7
+                ? `<span class="badge warn">${dl}d left</span>`
+                : `<span class="badge free">${dl}d left</span>`;
+          return `<tr>
+            <td><strong>${esc(r.full_name || "Student")}</strong></td>
+            <td>${esc(r.email)}</td>
+            <td>${esc(exp)}</td>
+            <td>${dlBadge}</td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button class="btn amber sm" onclick="quickSetPro('${escAttr(r.email)}',true,30)">+30d</button>
+              <button class="btn ghost sm" onclick="fillProEmail('${escAttr(r.email)}')">Edit</button>
+              <button class="btn danger sm" onclick="quickSetPro('${escAttr(r.email)}',false,0)">Revoke</button>
+            </td>
+          </tr>`;
+        }).join("")
+      }</tbody></table>`
+    : `<p class="sub" style="margin:10px 4px 2px;">${q ? "No matching PRO users." : "No active PRO users yet."}</p>`;
+
+  const freeHTML = frees.length
+    ? `<table><thead><tr><th>Name</th><th>Email</th><th>Joined</th><th style="text-align:right;">Actions</th></tr></thead><tbody>${
+        frees.map(r => {
+          const wasExpired = !!r.pro_until && new Date(r.pro_until).getTime() <= Date.now();
+          const joined = r.created_at ? r.created_at.slice(0, 10) : "—";
+          return `<tr>
+            <td><strong>${esc(r.full_name || "Student")}</strong>${wasExpired ? ' <span class="badge exp">Expired</span>' : ''}</td>
+            <td>${esc(r.email)}</td>
+            <td>${esc(joined)}</td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button class="btn amber sm" onclick="quickSetPro('${escAttr(r.email)}',true,30)">Make PRO (30d)</button>
+              <button class="btn ghost sm" onclick="fillProEmail('${escAttr(r.email)}')">Custom</button>
+            </td>
+          </tr>`;
+        }).join("")
+      }</tbody></table>`
+    : `<p class="sub" style="margin:10px 4px 2px;">${q ? "No matching Free users." : "No Free users yet."}</p>`;
+
+  box.innerHTML = `
+    <div class="sec-box sec-pro">
+      <div class="sec-head"><span>★ PRO Users</span><span>${pros.length}${q ? ' matched' : ' active'}</span></div>
+      <div class="sec-body">${proHTML}</div>
+    </div>
+    <div class="sec-box sec-free">
+      <div class="sec-head"><span>Free Users</span><span>${frees.length}${q ? ' matched' : ' users'}</span></div>
+      <div class="sec-body">${freeHTML}</div>
+    </div>
+  `;
+}
+
+function fillProEmail(email) {
+  const inp = document.getElementById("proEmail");
+  if (inp) { inp.value = email; inp.focus(); inp.scrollIntoView({ behavior: "smooth", block: "center" }); }
+}
+
+async function quickSetPro(email, isPro, days) {
+  const label = isPro ? `Activate/extend PRO (+${days} days) for ${email}?` : `Revoke PRO access for ${email}?`;
+  if (!confirm(label)) return;
+  const msg = document.getElementById("proMsg");
+  msg.className = "sub"; msg.textContent = "Updating...";
+  try {
+    const res = isPro
+      ? await rpc("admin_set_student_pro", { p_pass: ADMIN_PASS, p_email: email, p_is_pro: true, p_days: days })
+      : await rpc("admin_set_student_pro_until", { p_pass: ADMIN_PASS, p_email: email, p_is_pro: false, p_until_date: null });
+    msg.className = "ok"; msg.textContent = res;
+    await refreshStudents();
+  } catch (e) { msg.className = "err"; msg.textContent = e.message; }
 }
 
 function toggleProDate() {
@@ -656,6 +971,7 @@ async function setProByForm(isPro) {
       res = await rpc("admin_set_student_pro", { p_pass: ADMIN_PASS, p_email: email, p_is_pro: isPro, p_days: days });
     }
     msg.className = "ok"; msg.textContent = res;
+    document.getElementById("proEmail").value = "";
     await refreshStudents();
   } catch (e) { msg.className = "err"; msg.textContent = e.message; }
 }
