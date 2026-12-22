@@ -480,7 +480,7 @@
     </div>
 
     <!-- Free Random Quality-Check Exam Card (2/day, Login-tracked, FREE Question Bank) -->
-    <div class="card" id="freeTrialCard" style="border:1.5px solid #10B981;background:linear-gradient(135deg,rgba(16,185,129,0.08),rgba(59,130,246,0.06));margin-bottom:14px;">
+    <div class="card hidden" id="freeTrialCard" style="border:1.5px solid #10B981;background:linear-gradient(135deg,rgba(16,185,129,0.08),rgba(59,130,246,0.06));margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
         <div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
@@ -1640,6 +1640,7 @@ async function loadFreeExamCard() {
     if (pro) {
       if (freeTag) freeTag.classList.add("hidden");
       if (freeTitle) freeTitle.textContent = "PRO Custom Exam Builder Ready";
+      if (card) card.classList.remove("hidden");
       if (freeSub) freeSub.innerHTML = "Generate <strong>20 / 50 / 100 / 200 shuffled questions</strong> with BCS-standard timing anytime.";
       badge.textContent = "★ PRO Unlimited";
       badge.className = "badge gold";
@@ -1651,6 +1652,7 @@ async function loadFreeExamCard() {
       badge.textContent = "Sign in • 2 free / day";
       badge.className = "badge";
       btn.textContent = "Sign In & Start Free Exam";
+      if (card) card.classList.remove("hidden");
       btn.className = "btn emerald";
       btn.onclick = beginFreeRandomExam;
       msg.textContent = "";
@@ -1661,10 +1663,12 @@ async function loadFreeExamCard() {
       btn.className = "btn amber";
       btn.onclick = () => handleLockedClick();
       msg.textContent = "Daily free limit reached (2/2). Resets at 12:00 AM BD time.";
+      if (card) card.classList.remove("hidden");
     } else {
       badge.textContent = `${freeExamStatus.remaining} / ${freeExamStatus.limit || 2} left today`;
       badge.className = "badge green";
       btn.textContent = "Start Free Exam (20 Qs)";
+      if (card) card.classList.remove("hidden");
       btn.className = "btn emerald";
       btn.onclick = beginFreeRandomExam;
       msg.textContent = "";
