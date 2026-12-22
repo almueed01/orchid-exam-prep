@@ -493,6 +493,7 @@ let openSchedExamId = "";
 const ADM_CATS = ["All", "BCS", "Bank", "Primary", "NTRCA", "Bangla", "English", "Math", "GK"];
 
 function switchAdminTab(tab) {
+  try { history.replaceState(null, "", "#" + tab); } catch (e) {}
   document.querySelectorAll("[data-atab]").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
   ["sets", "build", "bank", "results", "pro"].forEach(id => {
     const el = document.getElementById("sec-" + id);
@@ -1466,6 +1467,8 @@ function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;"
     await refreshExams();
     await refreshBank();
     await refreshStudents();
+    const ah = location.hash.replace("#", "");
+    if (["sets","build","bank","results","pro"].includes(ah)) switchAdminTab(ah);
   } catch (e) {}
 })();
 

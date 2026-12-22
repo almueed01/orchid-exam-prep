@@ -1230,6 +1230,7 @@ function updateCounts() {
 
 function switchTab(tab) {
   stopTimer();
+  try { history.replaceState(null, "", "#" + tab); } catch (e) {}
   document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   if (tab === "exams") { showOnly("homeView"); renderExams(); loadFreeExamCard(); }
   else if (tab === "mega") { showOnly("megaView"); renderMegaExams(); }
@@ -2476,7 +2477,7 @@ renderAccountUI();
 loadProfile()
   .then(() => Promise.all([loadSyncedData(), loadExams()]))
   .then(() => {
-    if (state.profile) { switchTab("exams"); }
+    if (state.profile) { const h = location.hash.replace("#", ""); switchTab(["exams","mega","custom","mistakes","bookmarks"].includes(h) ? h : "exams"); }
     else { showOnly("landingView"); }
   })
   .catch(e => {
