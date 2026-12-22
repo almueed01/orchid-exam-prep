@@ -308,6 +308,11 @@
           </div>
           <button class="btn ghost sm" onclick="closeBankPreview()">✕ Close Preview</button>
         </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <button class="adm-cat active" id="bpFilterAll" onclick="setBankPreviewFilter('all')">All</button>
+          <button class="adm-cat" id="bpFilterFree" onclick="setBankPreviewFilter('free')">🟢 FREE</button>
+          <button class="adm-cat" id="bpFilterPro" onclick="setBankPreviewFilter('pro')">★ PRO</button>
+        </div>
         <input id="bankSearchInput" type="search" autocomplete="off" placeholder="Search questions inside this folder..." oninput="renderBankPreview()" style="margin-bottom:12px;">
         <div id="bankPreviewList"></div>
       </div>
@@ -355,9 +360,13 @@
               </optgroup>
             </select>
           </div>
-          <div style="display:flex;align-items:flex-end;gap:8px;">
-            <button class="btn ghost sm" style="margin-bottom:4px;" onclick="quickToggleBank(true,false)">Enable as FREE</button>
-            <button class="btn amber sm" style="margin-bottom:4px;" onclick="quickToggleBank(true,true)">Enable as PRO</button>
+          <div>
+            <label>Upload These Questions As</label>
+            <div style="display:flex;gap:8px;margin-top:2px;">
+              <button type="button" id="tierBtnFree" class="btn emerald sm" style="flex:1;padding:9px 10px;" onclick="setBankUploadTier(false)">🟢 FREE Questions</button>
+              <button type="button" id="tierBtnPro" class="btn ghost sm" style="flex:1;padding:9px 10px;border:1.5px solid #F59E0B;color:#92400E;" onclick="setBankUploadTier(true)">★ PRO Questions</button>
+            </div>
+            <div id="bankTierHint" style="font-size:11.5px;color:#059669;font-weight:700;margin-top:5px;">Saving as FREE — existing PRO questions in this folder stay untouched!</div>
           </div>
         </div>
         <p class="sub" style="margin:8px 0 4px;">Bulk paste (one per line): <strong>Question | A | B | C | D | Correct | Explanation</strong></p>
@@ -1267,6 +1276,29 @@ function escAttr(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&a
 
 
 let bankAdminRows = [];
+let bankUploadIsPro = false;
+function setBankUploadTier(isPro) {
+  bankUploadIsPro = !!isPro;
+  const bf = document.getElementById("tierBtnFree");
+  const bp = document.getElementById("tierBtnPro");
+  const hint = document.getElementById("bankTierHint");
+  if (bf && bp) {
+    if (bankUploadIsPro) {
+      bf.className = "btn ghost sm"; bf.style.border = "1.5px solid #10B981"; bf.style.color = "#065F46";
+      bp.className = "btn amber sm"; bp.style.border = "1.5px solid #D97706"; bp.style.color = "#0F172A";
+    } else {
+      bf.className = "btn emerald sm"; bf.style.border = "1.5px solid #059669"; bf.style.color = "#fff";
+      bp.className = "btn ghost sm"; bp.style.border = "1.5px solid #F59E0B"; bp.style.color = "#92400E";
+    }
+  }
+  if (hint) {
+    hint.style.color = bankUploadIsPro ? "#B45309" : "#059669";
+    hint.textContent = bankUploadIsPro
+      ? "Saving as ★ PRO — existing FREE questions in this folder stay FREE!"
+      : "Saving as 🟢 FREE — existing PRO questions in this folder stay PRO!";
+  }
+}
+
 async function refreshBank() {
   const box = document.getElementById("bankTable");
   if (!box) return;
@@ -1275,56 +1307,48 @@ async function refreshBank() {
     if (!bankAdminRows.length) {
       box.innerHTML = `<p class="sub">No Question Bank entries yet. Upload questions below to get started!</p>`; return;
     }
-    const renderFolderCard = (r, i) => `
-      <div style="border:1.5px solid ${r.is_premium ? '#FDE68A' : '#BBF7D0'};border-radius:14px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 8px rgba(15,23,42,0.04);">
+    const getFree = r => r.free_q_count != null ? Number(r.free_q_count) : (r.is_premium ? 0 : Number(r.q_count || 0));
+    const getPro = r => r.pro_q_count != null ? Number(r.pro_q_count) : (r.is_premium ? Number(r.q_count || 0) : 0);
+    const totalFree = bankAdminRows.reduce((s, r) => s + getFree(r), 0);
+    const totalPro = bankAdminRows.reduce((s, r) => s + getPro(r), 0);
+    const totalAll = totalFree + totalPro;
+
+    const renderFolderCard = (r, i) => {
+      const fc = getFree(r), pc = getPro(r);
+      return `
+      <div style="border:1.5px solid ${r.is_enabled ? '#CBD5E1' : '#E2E8F0'};border-radius:14px;padding:14px;background:${r.is_enabled ? '#fff' : '#F8FAFC'};display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 8px rgba(15,23,42,0.04);">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-            <div style="width:36px;height:36px;border-radius:10px;background:${r.is_premium ? '#FEF3C7' : '#ECFDF5'};color:${r.is_premium ? '#D97706' : '#059669'};display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">${r.is_premium ? '🔒' : '📁'}</div>
+            <div style="width:36px;height:36px;border-radius:10px;background:#EEF2FF;color:#4F46E5;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">📁</div>
             <div style="min-width:0;">
               <div style="font-weight:800;font-size:14.5px;color:#0F172A;word-break:break-word;">${esc(r.category)}</div>
-              <div style="font-size:12px;color:#64748B;font-weight:600;">${r.q_count} Questions</div>
+              <div style="font-size:12px;color:#64748B;font-weight:600;">${r.q_count} Qs Total</div>
             </div>
           </div>
-          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
-            ${r.is_enabled ? '<span class="badge pub">ON</span>' : '<span class="badge">OFF</span>'}
-            ${r.is_premium ? '<span class="badge gold">PRO</span>' : '<span class="badge pub">FREE</span>'}
-          </div>
+          ${r.is_enabled ? '<span class="badge pub">ON</span>' : '<span class="badge">OFF</span>'}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="badge free" style="margin:0;">🟢 ${fc} FREE</span>
+          <span class="badge gold" style="margin:0;">★ ${pc} PRO</span>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid #F1F5F9;padding-top:9px;">
-          <button class="btn sm" onclick="viewBankFolder('${escAttr(r.category)}')">👁 View</button>
-          <button class="btn emerald sm" onclick="selectBankFolder('${escAttr(r.category)}')">+ Add Qs</button>
+          <button class="btn sm" onclick="viewBankFolder('${escAttr(r.category)}')">👁 View / Edit</button>
+          <button class="btn emerald sm" onclick="selectBankFolder('${escAttr(r.category)}',false)">+ FREE</button>
+          <button class="btn amber sm" onclick="selectBankFolder('${escAttr(r.category)}',true)">+ PRO</button>
           <button class="btn ghost sm" onclick="toggleBankRow(${i},'en')">${r.is_enabled ? 'Disable' : 'Enable'}</button>
-          <button class="btn ghost sm" onclick="toggleBankRow(${i},'pro')">${r.is_premium ? 'FREE' : 'PRO'}</button>
           <button class="btn danger sm" onclick="deleteBankCategory(${i})">Delete</button>
         </div>
       </div>`;
+    };
 
-    const freeItems = bankAdminRows.map((r, i) => ({ r, i })).filter(x => !x.r.is_premium);
-    const proItems = bankAdminRows.map((r, i) => ({ r, i })).filter(x => x.r.is_premium);
-    const gridStyle = "display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:8px;";
-
+    const gridStyle = "display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:12px;margin-top:12px;";
     box.innerHTML = `
-      <div style="margin-top:12px;">
-        <div style="display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;font-weight:800;font-size:13.5px;">
-          <span>FREE Folders</span>
-          <span class="badge pub" style="margin:0;">${freeItems.length}</span>
-          <span style="margin-left:auto;font-size:12px;font-weight:600;">${freeItems.reduce((s,x)=>s+Number(x.r.q_count||0),0)} Qs total</span>
-        </div>
-        ${freeItems.length
-          ? `<div style="${gridStyle}">${freeItems.map(x => renderFolderCard(x.r, x.i)).join("")}</div>`
-          : `<p class="sub" style="margin:8px 0 0;">No FREE folders yet.</p>`}
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 12px;">
+        <div class="kpi-card kpi-free" style="margin:0;"><div class="kpi-num">${totalFree}</div><div class="kpi-lbl">🟢 FREE Questions</div></div>
+        <div class="kpi-card kpi-pro" style="margin:0;"><div class="kpi-num">${totalPro}</div><div class="kpi-lbl">★ PRO Questions</div></div>
+        <div class="kpi-card" style="margin:0;"><div class="kpi-num">${totalAll}</div><div class="kpi-lbl">Total (${bankAdminRows.length} Folders)</div></div>
       </div>
-
-      <div style="margin-top:18px;padding-top:14px;border-top:2px dashed #E2E8F0;">
-        <div style="display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-weight:800;font-size:13.5px;">
-          <span>★ PRO Folders</span>
-          <span class="badge gold" style="margin:0;">${proItems.length}</span>
-          <span style="margin-left:auto;font-size:12px;font-weight:600;">${proItems.reduce((s,x)=>s+Number(x.r.q_count||0),0)} Qs total</span>
-        </div>
-        ${proItems.length
-          ? `<div style="${gridStyle}">${proItems.map(x => renderFolderCard(x.r, x.i)).join("")}</div>`
-          : `<p class="sub" style="margin:8px 0 0;">No PRO folders yet.</p>`}
-      </div>
+      <div style="${gridStyle}">${bankAdminRows.map((r, i) => renderFolderCard(r, i)).join("")}</div>
     `;
   } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
@@ -1346,6 +1370,15 @@ async function toggleBankRow(i, mode) {
 let bankPreviewCat = "";
 let bankPreviewQs = [];
 let editingBankQId = null;
+let bankPreviewTierFilter = "all";
+function setBankPreviewFilter(f) {
+  bankPreviewTierFilter = f;
+  ["All","Free","Pro"].forEach(k => {
+    const el = document.getElementById("bpFilter" + k);
+    if (el) el.classList.toggle("active", k.toLowerCase() === f);
+  });
+  renderBankPreview();
+}
 
 function closeBankPreview() {
   const wrap = document.getElementById("bankPreviewWrap");
@@ -1375,15 +1408,17 @@ async function viewBankFolder(cat) {
 function renderBankPreview() {
   const list = document.getElementById("bankPreviewList");
   const q = ((document.getElementById("bankSearchInput") && document.getElementById("bankSearchInput").value) || "").trim().toLowerCase();
-  const filtered = bankPreviewQs.filter(r =>
-    !q ||
-    (r.question_text || "").toLowerCase().includes(q) ||
-    (r.option_a || "").toLowerCase().includes(q) ||
-    (r.option_b || "").toLowerCase().includes(q) ||
-    (r.option_c || "").toLowerCase().includes(q) ||
-    (r.option_d || "").toLowerCase().includes(q) ||
-    (r.explanation || "").toLowerCase().includes(q)
-  );
+  const filtered = bankPreviewQs.filter(r => {
+    if (bankPreviewTierFilter === "free" && !!r.is_premium) return false;
+    if (bankPreviewTierFilter === "pro" && !r.is_premium) return false;
+    return !q ||
+      (r.question_text || "").toLowerCase().includes(q) ||
+      (r.option_a || "").toLowerCase().includes(q) ||
+      (r.option_b || "").toLowerCase().includes(q) ||
+      (r.option_c || "").toLowerCase().includes(q) ||
+      (r.option_d || "").toLowerCase().includes(q) ||
+      (r.explanation || "").toLowerCase().includes(q);
+  });
   document.getElementById("bpMeta").textContent = `${filtered.length} of ${bankPreviewQs.length} question(s) shown`;
   if (!filtered.length) {
     list.innerHTML = `<p class="sub">No matching questions found in this folder.</p>`;
@@ -1412,6 +1447,13 @@ function renderBankPreview() {
             </div>
             <div><label>Explanation</label><input id="ebqExp" type="text" value="${escAttr(r.explanation || '')}"></div>
           </div>
+          <div style="margin-top:6px;max-width:220px;">
+            <label>Question Tier</label>
+            <select id="ebqTier">
+              <option value="false" ${!r.is_premium?'selected':''}>🟢 FREE</option>
+              <option value="true" ${r.is_premium?'selected':''}>★ PRO</option>
+            </select>
+          </div>
           <div style="display:flex;gap:6px;margin-top:10px;">
             <button class="btn emerald sm" onclick="saveBankQ('${r.id}')">Save Changes</button>
             <button class="btn ghost sm" onclick="editingBankQId=null;renderBankPreview();">Cancel</button>
@@ -1422,8 +1464,9 @@ function renderBankPreview() {
     return `
       <div style="border:1px solid #E2E8F0;border-radius:12px;padding:12px;background:#fff;margin-bottom:8px;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
-          <div style="font-weight:700;font-size:14px;color:#0F172A;flex:1;">${idx + 1}. ${esc(r.question_text)}</div>
-          <div style="display:flex;gap:5px;">
+          <div style="font-weight:700;font-size:14px;color:#0F172A;flex:1;">${idx + 1}. ${esc(r.question_text)} ${r.is_premium ? '<span class="badge gold" style="margin-left:4px;">★ PRO</span>' : '<span class="badge free" style="margin-left:4px;">🟢 FREE</span>'}</div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn ghost sm" onclick="toggleBankQTier('${r.id}',${!r.is_premium})">${r.is_premium ? 'Make FREE' : 'Make PRO'}</button>
             <button class="btn ghost sm" onclick="editingBankQId='${r.id}';renderBankPreview();">Edit</button>
             <button class="btn danger sm" onclick="deleteBankQ('${r.id}')">Delete</button>
           </div>
@@ -1446,7 +1489,8 @@ async function saveBankQ(id) {
       p_c: document.getElementById("ebqC").value,
       p_d: document.getElementById("ebqD").value,
       p_correct: document.getElementById("ebqCor").value,
-      p_explanation: document.getElementById("ebqExp").value
+      p_explanation: document.getElementById("ebqExp").value,
+      p_is_premium: document.getElementById("ebqTier").value === "true"
     });
     editingBankQId = null;
     await viewBankFolder(bankPreviewCat);
@@ -1463,7 +1507,18 @@ async function deleteBankQ(id) {
   } catch (e) { alert("Error: " + e.message); }
 }
 
-function selectBankFolder(cat) {
+async function toggleBankQTier(id, makePro) {
+  try {
+    await rpc("admin_set_bank_question_tier", { p_pass: ADMIN_PASS, p_id: id, p_is_premium: !!makePro });
+    const row = bankPreviewQs.find(x => x.id === id);
+    if (row) row.is_premium = !!makePro;
+    renderBankPreview();
+    await refreshBank();
+  } catch (e) { alert("Error: " + e.message); }
+}
+
+function selectBankFolder(cat, isPro) {
+  if (typeof isPro === "boolean") setBankUploadTier(isPro);
   const sel = document.getElementById("bankCat");
   if (sel) {
     let found = false;
@@ -1528,11 +1583,12 @@ async function uploadBankBulk() {
   if (!uniqueBank.length) { msg.className = "err"; msg.textContent = "All pasted questions are duplicates."; return; }
   msg.className = "sub"; msg.textContent = "Uploading to Question Bank...";
   try {
-    const res = await rpc("admin_add_bank_questions", { p_pass: ADMIN_PASS, p_category: cat, p_items: uniqueBank });
+    const res = await rpc("admin_add_bank_questions", { p_pass: ADMIN_PASS, p_category: cat, p_items: uniqueBank, p_is_premium: bankUploadIsPro });
+    const tierLbl = bankUploadIsPro ? "★ PRO" : "🟢 FREE";
     if (res && typeof res === "object") {
       const sk = Number(res.skipped || 0) + localSkipped;
       msg.className = "ok";
-      msg.textContent = `Added ${res.added || 0} new question(s) to ${cat}!` + (sk > 0 ? ` (${sk} duplicate(s) automatically skipped)` : "");
+      msg.textContent = `Added ${res.added || 0} new ${tierLbl} question(s) to ${cat}!` + (sk > 0 ? ` (${sk} duplicate(s) automatically skipped)` : "");
     } else {
       msg.className = "ok"; msg.textContent = `Added ${res} question(s) to ${cat}!`;
     }

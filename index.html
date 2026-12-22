@@ -1585,7 +1585,11 @@ async function loadBankSummary() {
     msg.textContent = "";
     const totalQ = enabled.reduce((s, r) => s + Number(r.q_count || 0), 0);
     sel.innerHTML = `<option value="All">All Enabled Subjects (${totalQ} Qs available)</option>`
-      + enabled.map(r => `<option value="${escAttr(r.category)}">${esc(r.category)} (${r.q_count} Qs)${r.is_premium ? ' ★ PRO' : ' — FREE'}</option>`).join("");
+      + enabled.map(r => {
+          const fc = r.free_q_count != null ? Number(r.free_q_count) : (r.is_premium ? 0 : Number(r.q_count || 0));
+          const pc = r.pro_q_count != null ? Number(r.pro_q_count) : (r.is_premium ? Number(r.q_count || 0) : 0);
+          return `<option value="${escAttr(r.category)}">${esc(r.category)} (${r.q_count} Qs — ${fc} FREE / ${pc} PRO)</option>`;
+        }).join("");
     updateCustomSummary();
   } catch (e) { msg.textContent = e.message; }
 }
@@ -1622,11 +1626,12 @@ async function loadFreeExamCard() {
     }
     if (bkRes.ok) {
       const rows = await bkRes.json();
-      const freeRows = (rows || []).filter(r => r.is_enabled && !r.is_premium && Number(r.q_count) > 0);
-      const totalFree = freeRows.reduce((s, r) => s + Number(r.q_count || 0), 0);
+      const getFreeCnt = r => r.free_q_count != null ? Number(r.free_q_count) : (!r.is_premium ? Number(r.q_count || 0) : 0);
+      const freeRows = (rows || []).filter(r => r.is_enabled && getFreeCnt(r) > 0);
+      const totalFree = freeRows.reduce((s, r) => s + getFreeCnt(r), 0);
       if (freeRows.length) {
-        sel.innerHTML = `<option value="All">All FREE Subjects (${totalFree} Qs pool)</option>`
-          + freeRows.map(r => `<option value="${escAttr(r.category)}">${esc(r.category)} (${r.q_count} Qs)</option>`).join("");
+        sel.innerHTML = `<option value="All">All FREE Subjects (${totalFree} FREE Qs pool)</option>`
+          + freeRows.map(r => `<option value="${escAttr(r.category)}">${esc(r.category)} (${getFreeCnt(r)} FREE Qs)</option>`).join("");
         sel.disabled = false;
       } else {
         sel.innerHTML = `<option value="">No FREE bank subjects enabled yet</option>`;
