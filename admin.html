@@ -824,6 +824,7 @@ function parseBulkLines(raw) {
 
 async function buildExistingQuestionIndex(targetExamId, checkAllExams, checkBank) {
   const map = new Map(); // normText -> array of source labels
+  const failedSources = [];
   const addEntry = (qText, sourceLabel) => {
     const k = normQText(qText);
     if (!k) return;
@@ -843,7 +844,9 @@ async function buildExistingQuestionIndex(targetExamId, checkAllExams, checkBank
       const qs = await rpc("admin_get_exam_questions", { p_pass: ADMIN_PASS, p_exam_id: ex.id });
       const tag = ex.id === targetExamId ? `This Exam (${ex.title})` : ex.title;
       (qs || []).forEach(q => addEntry(q.question_text, tag));
-    } catch (e) {}
+    } catch (e) {
+      failedSources.push(`Exam: ${ex.title || ex.id}`);
+    }
   });
   await Promise.all(examTasks);
 
@@ -853,9 +856,14 @@ async function buildExistingQuestionIndex(targetExamId, checkAllExams, checkBank
       try {
         const bqs = await rpc("admin_list_bank_questions", { p_pass: ADMIN_PASS, p_category: b.category });
         (bqs || []).forEach(q => addEntry(q.question_text, `Bank: ${b.category}`));
-      } catch (e) {}
+      } catch (e) {
+        failedSources.push(`Bank: ${b.category}`);
+      }
     });
     await Promise.all(bankTasks);
+  }
+  if (failedSources.length) {
+    throw new Error(`Scan incomplete! Could not load ${failedSources.length} source(s): ${failedSources.slice(0, 5).join(", ")}${failedSources.length > 5 ? "..." : ""}. Please check internet and retry before uploading.`);
   }
   return map;
 }
