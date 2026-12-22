@@ -2006,7 +2006,7 @@ function renderQuestions() {
   }).join("");
   renderPalette();
 }
-function pick(qid, k) { state.answers[qid] = k; renderQuestions(); }
+function pick(qid, k) { if (state.answers[qid]) return; state.answers[qid] = k; renderQuestions(); }
 
 function startTimer() {
   stopTimer(); updateTimerUI();
@@ -2025,14 +2025,34 @@ function updateTimerUI() {
 }
 function cancelExam() { stopTimer(); switchTab("exams"); }
 
-async function saveMistakesToBook(exam, mistakes) {
+const LS_QOPTS = "orchid_exam_qopts_v1";
+const LS_MSESSIONS = "orchid_exam_msessions_v1";
+function getQOptsMap() { try { return JSON.parse(localStorage.getItem(LS_QOPTS) || "{}"); } catch (e) { return {}; } }
+function saveQOptsMap(map) { try { localStorage.setItem(LS_QOPTS, JSON.stringify(map)); } catch (e) {} }
+function getMSessions() { try { return JSON.parse(localStorage.getItem(LS_MSESSIONS) || "[]"); } catch (e) { return []; } }
+function saveMSessions(arr) { try { localStorage.setItem(LS_MSESSIONS, JSON.stringify(arr.slice(0, 100))); } catch (e) {} }
+
+async function saveMistakesToBook(exam, mistakes, meta) {
   if (!mistakes || !mistakes.length) return;
+  const optsMap = getQOptsMap();
+  const qTexts = [];
   for (const m of mistakes) {
+    qTexts.push(m.question_text);
+    const qObj = (state.questions || []).find(x => x.question_text === m.question_text);
+    if (qObj && (qObj.option_a || qObj.option_b || qObj.option_c || qObj.option_d)) {
+      optsMap[m.question_text] = {
+        A: qObj.option_a || "", B: qObj.option_b || "",
+        C: qObj.option_c || "", D: qObj.option_d || ""
+      };
+    }
     if (state.mistakes.some(x => x.question_text === m.question_text)) continue;
     const item = {
-      category: exam.category || "General", exam_title: exam.title || "",
-      question_text: m.question_text, selected: m.selected,
-      correct_option: m.correct_option, explanation: m.explanation || ""
+      category: (exam && exam.category) || "General",
+      exam_title: (exam && exam.title) || "",
+      question_text: m.question_text,
+      selected: m.selected,
+      correct_option: m.correct_option,
+      explanation: m.explanation || ""
     };
     if (state.profile && state.session) {
       try {
@@ -2046,6 +2066,22 @@ async function saveMistakesToBook(exam, mistakes) {
       state.mistakes.unshift(item);
     }
   }
+  saveQOptsMap(optsMap);
+  const sessions = getMSessions();
+  const nowIso = (meta && meta.submitted_at) || new Date().toISOString();
+  sessions.unshift({
+    key: ((exam && exam.title) || "Exam") + "|" + nowIso,
+    title: (exam && exam.title) || "Exam",
+    category: (exam && exam.category) || "General",
+    submitted_at: nowIso,
+    duration_min: Number((meta && meta.duration_min) || 0),
+    total_q: Number((meta && meta.total_q) || 0),
+    score: meta ? meta.score : null,
+    right: meta ? Number(meta.right || 0) : null,
+    wrong: meta ? Number(meta.wrong || 0) : null,
+    q_texts: qTexts
+  });
+  saveMSessions(sessions);
   if (!state.profile) writeLS(LS_MISTAKES, state.mistakes.slice(0, 300));
   updateCounts();
 }
@@ -2081,7 +2117,14 @@ async function submitExam() {
       acc: totAns > 0 ? Math.round((Number(data.correct_count || 0) / totAns) * 100) : 0,
       date: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) + " " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
     });
-    await saveMistakesToBook(state.activeExam, data.mistakes);
+    await saveMistakesToBook(state.activeExam, data.mistakes, {
+      score: data.score,
+      right: Number(data.correct_count || 0),
+      wrong: Number(data.wrong_count || 0),
+      total_q: (state.questions || []).length,
+      duration_min: Number((state.activeExam && (state.activeExam.duration_minutes || state.activeExam.duration)) || (state.isCustomExam ? state.customMin : 0) || 0),
+      submitted_at: new Date().toISOString()
+    });
     document.getElementById("resSub").textContent = `${state.activeExam.title} • -${data.negative_mark} / wrong`;
     document.getElementById("resScore").textContent = data.score;
     document.getElementById("resCorrect").textContent = data.correct_count;
@@ -2127,6 +2170,23 @@ function shareResult() {
   }
 }
 
+function fmtMBDate(iso) {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) + " • " +
+           d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  } catch (e) { return ""; }
+}
+
+function toggleMBGroup(gi) {
+  const body = document.getElementById("mbg-body-" + gi);
+  const btn = document.getElementById("mbg-btn-" + gi);
+  if (!body || !btn) return;
+  const open = body.classList.toggle("hidden");
+  btn.textContent = open ? "View ▾" : "Hide ▴";
+}
+
 function renderSavedMistakes() {
   const weakBox = document.getElementById("weakTopics");
   const listBox = document.getElementById("savedMistakeList");
@@ -2142,43 +2202,151 @@ function renderSavedMistakes() {
   weakBox.innerHTML = Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([c,n]) =>
     `<span class="badge red">${esc(c)}: ${n} weak</span>`
   ).join("");
-  listBox.innerHTML = state.mistakes.map((m, i) => `
-    <div class="card" style="padding:14px;">
-      <div class="row" style="justify-content:space-between;margin-bottom:6px;">
-        <span class="badge">${esc(m.category)}</span>
-        <button class="btn ghost sm" onclick="removeMistake(${i})">Mark Learned ✓</button>
+
+  const optsMap = getQOptsMap();
+  const sessions = getMSessions();
+  const usedIdx = new Set();
+  const groups = [];
+
+  for (const s of sessions) {
+    const items = [];
+    state.mistakes.forEach((m, gi) => {
+      if (usedIdx.has(gi)) return;
+      if (s.q_texts && s.q_texts.includes(m.question_text)) {
+        usedIdx.add(gi);
+        items.push({ m, globalIdx: gi, opts: optsMap[m.question_text] || null });
+      }
+    });
+    if (items.length) {
+      groups.push({
+        title: s.title || "Exam",
+        category: s.category || "General",
+        dateStr: fmtMBDate(s.submitted_at),
+        totalQ: s.total_q || 0,
+        durMin: s.duration_min || 0,
+        score: s.score,
+        items
+      });
+    }
+  }
+
+  const legacyMap = {};
+  state.mistakes.forEach((m, gi) => {
+    if (usedIdx.has(gi)) return;
+    const key = m.exam_title || (m.category ? m.category + " — Previous Mistakes" : "Previous Mistakes");
+    if (!legacyMap[key]) legacyMap[key] = { title: key, category: m.category || "General", dateStr: fmtMBDate(m.created_at), totalQ: 0, durMin: 0, score: null, items: [] };
+    legacyMap[key].items.push({ m, globalIdx: gi, opts: optsMap[m.question_text] || null });
+  });
+  Object.values(legacyMap).forEach(g => groups.push(g));
+  window._mbGroups = groups;
+
+  listBox.innerHTML = groups.map((g, gi) => {
+    const metaParts = [];
+    if (g.dateStr) metaParts.push(g.dateStr);
+    if (g.totalQ) metaParts.push(g.totalQ + " Qs");
+    if (g.durMin) metaParts.push(g.durMin + " min");
+    if (g.score !== null && g.score !== undefined) metaParts.push("Score: " + g.score);
+    metaParts.push(g.items.length + " Mistake" + (g.items.length > 1 ? "s" : ""));
+    return `
+      <div class="card" style="padding:14px;margin-bottom:12px;">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:700;font-size:15px;">${esc(g.title)} <span class="badge" style="margin-left:4px;">${esc(g.category)}</span></div>
+            <div class="sub" style="margin:4px 0 0;font-size:12px;">${esc(metaParts.join(" • "))}</div>
+          </div>
+          <div class="row" style="gap:6px;">
+            <button class="btn emerald sm" onclick="startMistakeQuiz(${gi})">Retake (${g.items.length})</button>
+            <button class="btn ghost sm" id="mbg-btn-${gi}" onclick="toggleMBGroup(${gi})">View ▾</button>
+          </div>
+        </div>
+        <div id="mbg-body-${gi}" class="hidden" style="margin-top:12px;border-top:1px solid rgba(148,163,184,0.25);padding-top:10px;">
+          ${g.items.map((it, qi) => {
+            const m = it.m, o = it.opts;
+            const optsHtml = o ? `<div style="display:grid;grid-template-columns:1fr;gap:4px;margin:8px 0;">
+              ${["A","B","C","D"].map(k => {
+                const isC = k === m.correct_option;
+                const isW = k === m.selected && !isC;
+                const st = isC ? "background:#ECFDF5;color:#065F46;border:1px solid #10B981;" :
+                           isW ? "background:#FEF2F2;color:#991B1B;border:1px solid #EF4444;" :
+                                 "background:rgba(148,163,184,0.08);border:1px solid rgba(148,163,184,0.2);";
+                return `<div style="padding:6px 10px;border-radius:8px;font-size:13px;${st}"><strong>${k})</strong> ${esc(o[k] || "")}${isC ? " ✓" : isW ? " (Yours)" : ""}</div>`;
+              }).join("")}
+            </div>` : `<div style="margin:4px 0;">Yours: <strong>${esc(m.selected)}</strong> • Correct: <strong style="color:#059669;">${esc(m.correct_option)}</strong></div>`;
+            return `<div class="mistake" style="margin-bottom:10px;">
+              <div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px;">
+                <strong>${qi + 1}. ${esc(m.question_text)}</strong>
+                <button class="btn ghost sm" onclick="removeMistake(${it.globalIdx})" style="white-space:nowrap;">Mark Learned ✓</button>
+              </div>
+              ${optsHtml}
+              ${m.explanation ? `<div style="margin-top:4px;opacity:0.88;font-size:12.5px;">${esc(m.explanation)}</div>` : ""}
+            </div>`;
+          }).join("")}
+        </div>
       </div>
-      <div class="mistake" style="margin:0;">
-        <strong>${esc(m.question_text)}</strong><br>
-        Yours: <strong>${esc(m.selected)}</strong> • Correct: <strong style="color:#059669;">${esc(m.correct_option)}</strong>
-        ${m.explanation ? `<div style="margin-top:4px;opacity:0.85;">${esc(m.explanation)}</div>` : ""}
-      </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
 
-function startMistakeQuiz() {
-  if (!state.mistakes.length) return;
-  document.getElementById("mqBox").innerHTML = state.mistakes.map((m, i) => `
-    <div class="q-card" id="mqc-${i}">
+function startMistakeQuiz(groupIdx) {
+  const optsMap = getQOptsMap();
+  let items;
+  if (typeof groupIdx === "number" && window._mbGroups && window._mbGroups[groupIdx]) {
+    items = window._mbGroups[groupIdx].items;
+  } else {
+    items = state.mistakes.map((m, gi) => ({ m, globalIdx: gi, opts: optsMap[m.question_text] || null }));
+  }
+  if (!items.length) return;
+  window._mqItems = items;
+  window._mqLocked = {};
+  document.getElementById("mqBox").innerHTML = items.map((it, i) => {
+    const m = it.m, o = it.opts;
+    return `<div class="q-card" id="mqc-${i}">
       <div class="badge" style="margin-bottom:6px;">${esc(m.category)}</div>
       <div class="q-title" style="margin-bottom:10px;">${i + 1}. ${esc(m.question_text)}</div>
-      <div class="row">
-        ${["A","B","C","D"].map(k => `<button class="btn ghost sm" onclick="checkMQ(${i},'${k}','${escAttr(m.correct_option)}')">Option ${k}</button>`).join("")}
+      <div style="display:grid;grid-template-columns:1fr;gap:6px;">
+        ${["A","B","C","D"].map(k => {
+          const txt = o && o[k] ? (k + ") " + o[k]) : ("Option " + k);
+          return `<button class="btn ghost sm" id="mqb-${i}-${k}" style="text-align:left;justify-content:flex-start;white-space:normal;" onclick="checkMQ(${i},'${k}')">${esc(txt)}</button>`;
+        }).join("")}
       </div>
       <div id="mqres-${i}" style="margin-top:8px;font-size:13px;"></div>
-    </div>
-  `).join("");
+    </div>`;
+  }).join("");
   showOnly("mistakeQuizView");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
-function checkMQ(i, picked, correct) {
-  const m = state.mistakes[i];
+
+function checkMQ(i, picked) {
+  if (!window._mqLocked) window._mqLocked = {};
+  if (window._mqLocked[i]) return;
+  window._mqLocked[i] = true;
+  const it = window._mqItems && window._mqItems[i];
+  const m = it ? it.m : state.mistakes[i];
+  const correct = m ? m.correct_option : "";
+  ["A","B","C","D"].forEach(k => {
+    const btn = document.getElementById(`mqb-${i}-${k}`);
+    if (!btn) return;
+    btn.disabled = true;
+    btn.style.cursor = "not-allowed";
+    if (k === correct) {
+      btn.style.background = "#ECFDF5";
+      btn.style.color = "#065F46";
+      btn.style.borderColor = "#10B981";
+      btn.style.opacity = "1";
+    } else if (k === picked) {
+      btn.style.background = "#FEF2F2";
+      btn.style.color = "#991B1B";
+      btn.style.borderColor = "#EF4444";
+      btn.style.opacity = "1";
+    } else {
+      btn.style.opacity = "0.55";
+    }
+  });
   const el = document.getElementById("mqres-" + i);
   if (picked === correct) {
-    el.innerHTML = `<span class="ok">✓ Correct! (${esc(correct)})</span>${m && m.explanation ? `<div style="margin-top:3px;opacity:0.85;">${esc(m.explanation)}</div>` : ""}`;
+    el.innerHTML = `<span class="ok">✓ Correct! (${esc(correct)})</span>${m && m.explanation ? `<div style="margin-top:3px;opacity:0.88;">${esc(m.explanation)}</div>` : ""}`;
   } else {
-    el.innerHTML = `<span class="err">✗ Wrong. Correct answer is <strong>${esc(correct)}</strong>.</span>${m && m.explanation ? `<div style="margin-top:3px;opacity:0.85;">${esc(m.explanation)}</div>` : ""}`;
+    el.innerHTML = `<span class="err">✗ Wrong. Correct answer is <strong>${esc(correct)}</strong>.</span>${m && m.explanation ? `<div style="margin-top:3px;opacity:0.88;">${esc(m.explanation)}</div>` : ""}`;
   }
 }
 
@@ -2194,7 +2362,7 @@ async function clearMistakes() {
   if (state.profile && state.session) {
     await fetch(`${SUPABASE_URL}/rest/v1/student_mistakes?user_id=eq.${state.session.user.id}`, { method: "DELETE", headers: hdrs() }).catch(()=>{});
   }
-  state.mistakes = []; writeLS(LS_MISTAKES, []); updateCounts(); renderSavedMistakes();
+  state.mistakes = []; writeLS(LS_MISTAKES, []); saveMSessions([]); updateCounts(); renderSavedMistakes();
 }
 
 function renderBookmarks() {
