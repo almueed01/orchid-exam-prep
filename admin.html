@@ -104,6 +104,10 @@
   .inline-sched { margin-top: 10px; padding: 10px 12px; background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 10px; width: 100%; }
   .ex-card-wrap { margin-bottom: 10px; }
   .adm-status-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .dup-box { border: 1.5px solid #F59E0B; background: #FFFBEB; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 13px; color: #78350F; }
+  .dup-box.clean { border-color: #10B981; background: #ECFDF5; color: #065F46; }
+  .dup-list { max-height: 210px; overflow-y: auto; margin: 8px 0 0; padding-left: 18px; }
+  .dup-list li { margin-bottom: 5px; font-size: 12.5px; }
 </style>
 </head>
 <body>
@@ -251,7 +255,19 @@
         <pre>Question | Option A | Option B | Option C | Option D | Correct(A/B/C/D) | Explanation (optional)</pre>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;"><label class="btn ghost sm" style="margin:0;cursor:pointer;">📄 Import Text PDF<input type="file" accept="application/pdf" style="display:none;" onchange="importPdfToBox(this,'bulkText','qMsg')"></label><span class="sub" style="margin:0;">Auto-extracts MCQs from text PDFs</span></div>
         <textarea id="bulkText" placeholder="Capital of Bangladesh? | Chittagong | Dhaka | Sylhet | Rajshahi | B | Dhaka is the capital."></textarea>
-        <button class="btn emerald" onclick="uploadBulk()">Upload All Questions</button>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:8px;">
+          <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;color:#334155;">
+            <input id="chkDupMega" type="checkbox" checked style="width:auto;"> Block duplicates from Target &amp; ALL Exams (Mega + Model)
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;color:#334155;">
+            <input id="chkDupBank" type="checkbox" style="width:auto;"> Also check Question Bank
+          </label>
+        </div>
+        <div id="dupReportBox" class="hidden"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="btn ghost" onclick="checkBulkDuplicates()">🔍 Check Duplicates First</button>
+          <button class="btn emerald" onclick="uploadBulk()">Upload Unique Questions Only</button>
+        </div>
       </div>
       <div id="singleBox" class="hidden" style="margin-top:12px;">
         <label>Question Text</label><input id="qText" type="text">
@@ -776,24 +792,176 @@ function setMode(m) {
   document.getElementById("modeSingleBtn").style.marginTop = "0";
 }
 
+function normQText(s) {
+  return String(s || "")
+    .toLowerCase()
+    .replace(/^\s*[0-9০-৯]+[.)।:-]\s*/, "")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/[.,?!:;'"`“”‘’()\[\]{}|—–\-\/\\।]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function parseBulkLines(raw) {
+  const lines = String(raw || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const items = [];
+  for (let i = 0; i < lines.length; i++) {
+    const p = lines[i].split("|").map(s => s.trim());
+    if (p.length < 6) return { error: `Line ${i+1} needs at least 6 parts separated by |` };
+    const ans = p[5].toUpperCase();
+    if (!["A","B","C","D"].includes(ans)) return { error: `Line ${i+1}: correct option must be A/B/C/D.` };
+    items.push({
+      lineNo: i + 1,
+      rawLine: lines[i],
+      question_text: p[0],
+      option_a: p[1], option_b: p[2], option_c: p[3], option_d: p[4],
+      correct_option: ans,
+      explanation: p.slice(6).join(" | ")
+    });
+  }
+  return { items };
+}
+
+async function buildExistingQuestionIndex(targetExamId, checkAllExams, checkBank) {
+  const map = new Map(); // normText -> array of source labels
+  const addEntry = (qText, sourceLabel) => {
+    const k = normQText(qText);
+    if (!k) return;
+    if (!map.has(k)) map.set(k, []);
+    const arr = map.get(k);
+    if (!arr.includes(sourceLabel)) arr.push(sourceLabel);
+  };
+
+  // Load questions from target exam (always) + all other exams if checked
+  const examsToScan = checkAllExams
+    ? (adminExamRows || [])
+    : (adminExamRows || []).filter(r => r.id === targetExamId);
+
+  const examTasks = examsToScan.map(async (ex) => {
+    if (!ex || !ex.id) return;
+    try {
+      const qs = await rpc("admin_get_exam_questions", { p_pass: ADMIN_PASS, p_exam_id: ex.id });
+      const tag = ex.id === targetExamId ? `This Exam (${ex.title})` : ex.title;
+      (qs || []).forEach(q => addEntry(q.question_text, tag));
+    } catch (e) {}
+  });
+  await Promise.all(examTasks);
+
+  if (checkBank && Array.isArray(bankAdminRows) && bankAdminRows.length) {
+    const bankTasks = bankAdminRows.map(async (b) => {
+      if (!b || !b.category || Number(b.q_count || 0) <= 0) return;
+      try {
+        const bqs = await rpc("admin_list_bank_questions", { p_pass: ADMIN_PASS, p_category: b.category });
+        (bqs || []).forEach(q => addEntry(q.question_text, `Bank: ${b.category}`));
+      } catch (e) {}
+    });
+    await Promise.all(bankTasks);
+  }
+  return map;
+}
+
+function findDuplicatesInItems(items, existingMap) {
+  const seenInBatch = new Map(); // normText -> first lineNo
+  const fresh = [];
+  const dupes = [];
+  for (const it of items) {
+    const k = normQText(it.question_text);
+    if (seenInBatch.has(k)) {
+      dupes.push({ item: it, reason: `Duplicate inside paste (same as line ${seenInBatch.get(k)})` });
+    } else if (existingMap && existingMap.has(k)) {
+      dupes.push({ item: it, reason: `Already used in: ${existingMap.get(k).join(", ")}` });
+    } else {
+      seenInBatch.set(k, it.lineNo);
+      fresh.push(it);
+    }
+  }
+  return { fresh, dupes };
+}
+
+function renderDupReport(fresh, dupes) {
+  const box = document.getElementById("dupReportBox");
+  if (!box) return;
+  box.classList.remove("hidden");
+  if (!dupes.length) {
+    box.className = "dup-box clean";
+    box.innerHTML = `<strong>✓ 0 Duplicates Found!</strong> All <strong>${fresh.length}</strong> question(s) are 100% fresh and ready to upload.`;
+    return;
+  }
+  box.className = "dup-box";
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div><strong>⚠️ ${dupes.length} Duplicate(s) Detected!</strong> (${fresh.length} fresh question(s) remaining)</div>
+      <button class="btn ghost sm" style="background:#fff;border:1px solid #F59E0B;" onclick="stripDupesFromBulk()">Keep Only ${fresh.length} Fresh Lines</button>
+    </div>
+    <ul class="dup-list">
+      ${dupes.slice(0, 40).map(d => `<li><strong>Line ${d.item.lineNo}:</strong> ${esc(d.item.question_text)}<br><span style="color:#B45309;">${esc(d.reason)}</span></li>`).join("")}
+      ${dupes.length > 40 ? `<li><em>...and ${dupes.length - 40} more duplicate(s)</em></li>` : ""}
+    </ul>`;
+}
+
+let _lastFreshBulkLines = [];
+function stripDupesFromBulk() {
+  if (!_lastFreshBulkLines.length) {
+    document.getElementById("bulkText").value = "";
+  } else {
+    document.getElementById("bulkText").value = _lastFreshBulkLines.join("\n");
+  }
+  const box = document.getElementById("dupReportBox");
+  if (box) {
+    box.className = "dup-box clean";
+    box.innerHTML = `<strong>✓ Duplicates removed!</strong> Kept <strong>${_lastFreshBulkLines.length}</strong> fresh line(s) in the box.`;
+  }
+}
+
+async function checkBulkDuplicates() {
+  const msg = document.getElementById("qMsg");
+  const examId = document.getElementById("targetExam").value;
+  if (!examId) { msg.className = "err"; msg.textContent = "Create or select an exam first."; return null; }
+  const parsed = parseBulkLines(document.getElementById("bulkText").value);
+  if (parsed.error) { msg.className = "err"; msg.textContent = parsed.error; return null; }
+  if (!parsed.items.length) { msg.className = "err"; msg.textContent = "Paste at least one question."; return null; }
+  const checkAll = !!(document.getElementById("chkDupMega") && document.getElementById("chkDupMega").checked);
+  const checkBank = !!(document.getElementById("chkDupBank") && document.getElementById("chkDupBank").checked);
+  msg.className = "sub"; msg.textContent = "Scanning existing exams for duplicates...";
+  try {
+    const existingMap = await buildExistingQuestionIndex(examId, checkAll, checkBank);
+    const { fresh, dupes } = findDuplicatesInItems(parsed.items, existingMap);
+    _lastFreshBulkLines = fresh.map(x => x.rawLine);
+    renderDupReport(fresh, dupes);
+    msg.textContent = "";
+    return { fresh, dupes };
+  } catch (e) {
+    msg.className = "err"; msg.textContent = "Duplicate scan error: " + e.message;
+    return null;
+  }
+}
+
 async function uploadBulk() {
   const msg = document.getElementById("qMsg");
   const examId = document.getElementById("targetExam").value;
   if (!examId) { msg.className = "err"; msg.textContent = "Create or select an exam first."; return; }
-  const lines = document.getElementById("bulkText").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  const items = [];
-  for (let i = 0; i < lines.length; i++) {
-    const p = lines[i].split("|").map(s => s.trim());
-    if (p.length < 6) { msg.className = "err"; msg.textContent = `Line ${i+1} needs at least 6 parts separated by |`; return; }
-    const ans = p[5].toUpperCase();
-    if (!["A","B","C","D"].includes(ans)) { msg.className = "err"; msg.textContent = `Line ${i+1}: correct option must be A/B/C/D.`; return; }
-    items.push({ question_text: p[0], option_a: p[1], option_b: p[2], option_c: p[3], option_d: p[4], correct_option: ans, explanation: p.slice(6).join(" | ") });
-  }
-  if (!items.length) { msg.className = "err"; msg.textContent = "Paste at least one question."; return; }
-  msg.className = "sub"; msg.textContent = "Uploading...";
+  const parsed = parseBulkLines(document.getElementById("bulkText").value);
+  if (parsed.error) { msg.className = "err"; msg.textContent = parsed.error; return; }
+  if (!parsed.items.length) { msg.className = "err"; msg.textContent = "Paste at least one question."; return; }
+
+  const checkAll = !!(document.getElementById("chkDupMega") && document.getElementById("chkDupMega").checked);
+  const checkBank = !!(document.getElementById("chkDupBank") && document.getElementById("chkDupBank").checked);
+  msg.className = "sub"; msg.textContent = "Checking for duplicates before uploading...";
   try {
-    const count = await rpc("admin_add_questions", { p_pass: ADMIN_PASS, p_exam_id: examId, p_items: items });
-    msg.className = "ok"; msg.textContent = `Uploaded ${count} question(s)!`;
+    const existingMap = await buildExistingQuestionIndex(examId, checkAll, checkBank);
+    const { fresh, dupes } = findDuplicatesInItems(parsed.items, existingMap);
+    _lastFreshBulkLines = fresh.map(x => x.rawLine);
+    renderDupReport(fresh, dupes);
+    if (!fresh.length) {
+      msg.className = "err";
+      msg.textContent = `Blocked: all ${dupes.length} question(s) are duplicates! Replace them with fresh questions.`;
+      return;
+    }
+    const payload = fresh.map(({ lineNo, rawLine, ...rest }) => rest);
+    msg.className = "sub"; msg.textContent = `Uploading ${payload.length} unique question(s)...`;
+    const count = await rpc("admin_add_questions", { p_pass: ADMIN_PASS, p_exam_id: examId, p_items: payload });
+    msg.className = "ok";
+    msg.textContent = `Uploaded ${count} unique question(s)!` + (dupes.length ? ` (${dupes.length} duplicate(s) automatically skipped)` : "");
     document.getElementById("bulkText").value = "";
     await refreshExams(examId);
   } catch (e) { msg.className = "err"; msg.textContent = e.message; }
@@ -812,10 +980,18 @@ async function uploadSingle() {
   if (!item.question_text || !item.option_a || !item.option_b || !item.option_c || !item.option_d) {
     msg.className = "err"; msg.textContent = "Fill in question and all 4 options."; return;
   }
-  msg.className = "sub"; msg.textContent = "Saving...";
+  msg.className = "sub"; msg.textContent = "Checking for duplicates...";
   try {
+    const existingMap = await buildExistingQuestionIndex(examId, true, false);
+    const k = normQText(item.question_text);
+    if (existingMap.has(k)) {
+      msg.className = "err";
+      msg.textContent = `Blocked duplicate! Already exists in: ${existingMap.get(k).join(", ")}`;
+      return;
+    }
+    msg.className = "sub"; msg.textContent = "Saving...";
     await rpc("admin_add_questions", { p_pass: ADMIN_PASS, p_exam_id: examId, p_items: [item] });
-    msg.className = "ok"; msg.textContent = "Question added!";
+    msg.className = "ok"; msg.textContent = "Unique question added!";
     ["qText","qA","qB","qC","qD","qExp"].forEach(id => document.getElementById(id).value = "");
     await refreshExams(examId);
   } catch (e) { msg.className = "err"; msg.textContent = e.message; }
@@ -1332,11 +1508,21 @@ async function uploadBankBulk() {
     items.push({ question_text: p[0], option_a: p[1], option_b: p[2], option_c: p[3], option_d: p[4], correct_option: ans, explanation: p.slice(6).join(" | ") });
   }
   if (!items.length) { msg.className = "err"; msg.textContent = "Paste at least one question."; return; }
+  const seenBank = new Set();
+  const uniqueBank = [];
+  let localSkipped = 0;
+  for (const it of items) {
+    const k = normQText(it.question_text);
+    if (seenBank.has(k)) { localSkipped++; continue; }
+    seenBank.add(k);
+    uniqueBank.push(it);
+  }
+  if (!uniqueBank.length) { msg.className = "err"; msg.textContent = "All pasted questions are duplicates."; return; }
   msg.className = "sub"; msg.textContent = "Uploading to Question Bank...";
   try {
-    const res = await rpc("admin_add_bank_questions", { p_pass: ADMIN_PASS, p_category: cat, p_items: items });
+    const res = await rpc("admin_add_bank_questions", { p_pass: ADMIN_PASS, p_category: cat, p_items: uniqueBank });
     if (res && typeof res === "object") {
-      const sk = Number(res.skipped || 0);
+      const sk = Number(res.skipped || 0) + localSkipped;
       msg.className = "ok";
       msg.textContent = `Added ${res.added || 0} new question(s) to ${cat}!` + (sk > 0 ? ` (${sk} duplicate(s) automatically skipped)` : "");
     } else {

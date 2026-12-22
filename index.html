@@ -1726,7 +1726,7 @@ async function beginFreeRandomExam() {
       duration_minutes: mins,
       negative_mark: neg
     };
-    state.questions = rows;
+    state.questions = dedupeQuestions(rows);
     state.answers = {};
     state.confidence = {};
     document.getElementById("activeTitle").textContent = state.activeExam.title;
@@ -1775,7 +1775,7 @@ async function beginBalancedExam(total) {
       duration_minutes: mins,
       negative_mark: neg
     };
-    state.questions = rows;
+    state.questions = dedupeQuestions(rows);
     state.answers = {};
     state.confidence = {};
     document.getElementById("activeTitle").textContent = state.activeExam.title;
@@ -1816,7 +1816,7 @@ async function beginCustomExam() {
     state.isCustomExam = true;
     state.customNeg = neg;
     state.activeExam = { id: "custom", title: `Custom Exam: ${cat}`, category: cat, duration_minutes: mins, negative_mark: neg };
-    state.questions = rows;
+    state.questions = dedupeQuestions(rows);
     state.answers = {};
     state.confidence = {};
     document.getElementById("activeTitle").textContent = state.activeExam.title;
@@ -1829,6 +1829,24 @@ async function beginCustomExam() {
   } catch (e) { msg.textContent = e.message; }
 }
 
+function normQText(s) {
+  return String(s || "")
+    .toLowerCase()
+    .replace(/^\s*[0-9০-৯]+[.)।:-]\s*/, "")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/[.,?!:;'"`“”‘’()\[\]{}|—–\-\/\\।]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function dedupeQuestions(arr) {
+  const seen = new Set();
+  return (Array.isArray(arr) ? arr : []).filter(q => {
+    const k = normQText(q && q.question_text);
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
 function shuffleArray(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -1846,7 +1864,7 @@ async function startExam(examId, studentName) {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/questions?exam_id=eq.${examId}&select=id,question_text,option_a,option_b,option_c,option_d`, { headers: hdrs() });
     if (!res.ok) throw new Error("Failed to load questions.");
     const loadedQs = await res.json();
-    state.questions = shuffleArray(loadedQs);
+    state.questions = shuffleArray(dedupeQuestions(loadedQs));
     if (!state.questions.length) {
       if (exam.is_premium && !isProActive()) { handleLockedClick(); return; }
       msg.textContent = "This exam has no questions yet."; return;
@@ -1910,7 +1928,7 @@ async function startPractice(examId) {
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/questions?exam_id=eq.${examId}&select=id,question_text,option_a,option_b,option_c,option_d`, { headers: hdrs() });
     if (!res.ok) throw new Error("Failed to load questions.");
-    const qs = await res.json();
+    const qs = dedupeQuestions(await res.json());
     if (!qs.length) {
       if (exam.is_premium && !isProActive()) { handleLockedClick(); return; }
       msg.textContent = "This exam has no questions yet."; return;
