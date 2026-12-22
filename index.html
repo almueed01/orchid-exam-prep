@@ -2287,7 +2287,41 @@ function renderSavedMistakes() {
   }).join("");
 }
 
-function startMistakeQuiz(groupIdx) {
+
+async function ensureMistakeOpts(items) {
+  const optsMap = getQOptsMap();
+  const missing = items.filter(it => !optsMap[it.m.question_text] || !optsMap[it.m.question_text].A);
+  if (!missing.length) return items;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/questions?select=question_text,option_a,option_b,option_c,option_d&limit=1000`, { headers: hdrs() });
+    if (res.ok) {
+      const rows = await res.json();
+      rows.forEach(r => {
+        if (r.question_text && (r.option_a || r.option_b || r.option_c || r.option_d)) {
+          optsMap[r.question_text] = { A: r.option_a || "", B: r.option_b || "", C: r.option_c || "", D: r.option_d || "" };
+        }
+      });
+    }
+  } catch (e) {}
+  try {
+    const stillMissing = items.some(it => !optsMap[it.m.question_text] || !optsMap[it.m.question_text].A);
+    if (stillMissing) {
+      const res2 = await fetch(`${SUPABASE_URL}/rest/v1/question_bank?select=question_text,option_a,option_b,option_c,option_d&limit=1000`, { headers: hdrs() });
+      if (res2.ok) {
+        const rows2 = await res2.json();
+        rows2.forEach(r => {
+          if (r.question_text && !optsMap[r.question_text] && (r.option_a || r.option_b || r.option_c || r.option_d)) {
+            optsMap[r.question_text] = { A: r.option_a || "", B: r.option_b || "", C: r.option_c || "", D: r.option_d || "" };
+          }
+        });
+      }
+    }
+  } catch (e) {}
+  saveQOptsMap(optsMap);
+  return items.map(it => ({ ...it, opts: optsMap[it.m.question_text] || it.opts || null }));
+}
+
+async function startMistakeQuiz(groupIdx) {
   const optsMap = getQOptsMap();
   let items;
   if (typeof groupIdx === "number" && window._mbGroups && window._mbGroups[groupIdx]) {
@@ -2296,6 +2330,7 @@ function startMistakeQuiz(groupIdx) {
     items = state.mistakes.map((m, gi) => ({ m, globalIdx: gi, opts: optsMap[m.question_text] || null }));
   }
   if (!items.length) return;
+  items = await ensureMistakeOpts(items);
   window._mqItems = items;
   window._mqLocked = {};
   document.getElementById("mqBox").innerHTML = items.map((it, i) => {
