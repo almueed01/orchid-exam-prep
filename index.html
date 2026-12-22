@@ -2474,6 +2474,14 @@ loadTarget();
 updateReadinessUI();
 state.session = readLS(LS_SESSION, null);
 renderAccountUI();
+(function() {
+  const h = location.hash.replace("#", "");
+  const vmap = { exams: "homeView", mega: "megaView", custom: "customView", mistakes: "mistakesView", bookmarks: "bookmarksView" };
+  if (state.session && vmap[h]) {
+    document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === h));
+    showOnly(vmap[h]);
+  }
+})();
 loadProfile()
   .then(() => Promise.all([loadSyncedData(), loadExams()]))
   .then(() => {

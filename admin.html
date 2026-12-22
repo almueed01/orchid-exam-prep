@@ -1456,14 +1456,22 @@ function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;"
 (async function restoreAdmin() {
   const saved = loadAdminSess();
   if (!saved) return;
+  document.getElementById("loginView").classList.add("hidden");
+  document.getElementById("dashView").classList.remove("hidden");
+  document.getElementById("logoutBtn").classList.remove("hidden");
+  const ahEarly = location.hash.replace("#", "");
+  if (["sets","build","bank","results","pro"].includes(ahEarly)) switchAdminTab(ahEarly);
   try {
     const ok = await rpc("admin_verify", { p_pass: saved });
-    if (!ok) { clearAdminSess(); return; }
+    if (!ok) {
+      clearAdminSess();
+      document.getElementById("dashView").classList.add("hidden");
+      document.getElementById("logoutBtn").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+      return;
+    }
     ADMIN_PASS = saved;
     saveAdminSess(saved);
-    document.getElementById("loginView").classList.add("hidden");
-    document.getElementById("dashView").classList.remove("hidden");
-    document.getElementById("logoutBtn").classList.remove("hidden");
     await refreshExams();
     await refreshBank();
     await refreshStudents();
