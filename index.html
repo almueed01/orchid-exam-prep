@@ -422,7 +422,7 @@
   </div>
 
   <!-- Home View -->
-  <div id="homeView">
+  <div id="homeView" class="hidden">
     <div class="ready-card">
       <div class="ready-left">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
@@ -501,7 +501,7 @@
     </div>
 
     <div class="toolbar">
-      <input id="searchInput" name="exam_search_q" autocomplete="off" class="search-input" type="search" placeholder="Search exams (e.g., BCS, Bank, Primary)..." oninput="renderExams()">
+      <input id="searchInput" name="exam_search_q" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" class="search-input" type="search" placeholder="Search exams (e.g., BCS, Bank, Primary)..." oninput="renderExams()">
       <div class="filter-row">
         <select id="subjectSel" class="filter-sel" onchange="onSubjectChange()">
           <option value="All">All Subjects</option>
@@ -635,7 +635,7 @@
           <button class="btn danger sm" onclick="clearMistakes()">Clear</button>
         </div>
       </div>
-      <div id="weakTopics" class="row" style="margin-top:10px;"></div>
+      <div id="weakTopics" class="hidden"></div>
     </div>
     <div id="savedMistakeList"></div>
   </div>

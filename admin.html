@@ -168,6 +168,7 @@
           <label>Category</label>
           <select id="exCat">
             <optgroup label="Full Job Exams">
+              <option value="All Jobs">All Jobs (Common)</option>
               <option value="BCS">BCS (All)</option>
               <option value="Bank">Bank (All)</option>
               <option value="Primary">Primary (All)</option>
@@ -490,7 +491,7 @@ let adminActiveCat = "All";
 let adminActiveStatus = "All";
 let adminStudentRows = [];
 let openSchedExamId = "";
-const ADM_CATS = ["All", "BCS", "Bank", "Primary", "NTRCA", "Bangla", "English", "Math", "GK"];
+const ADM_CATS = ["All", "All Jobs", "BCS", "Bank", "Primary", "NTRCA", "Bangla", "English", "Math", "GK"];
 
 function switchAdminTab(tab) {
   try { history.replaceState(null, "", "#" + tab); } catch (e) {}
