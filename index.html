@@ -1516,8 +1516,8 @@ function tryFreeDemo() {
   else { enterDashboard(); }
 }
 function showOnly(id) {
-  ["landingView", "homeView", "megaView", "customView", "mistakesView", "mistakeQuizView", "bookmarksView", "practiceView", "examView", "resultView"].forEach(v => {
-    document.getElementById(v).classList.toggle("hidden", v !== id);
+  ["landingView", "homeView", "megaView", "customView", "mistakesView", "mistakeQuizView", "bookmarksView", "practiceView", "examView", "resultView", "historyView", "reviewView"].forEach(v => {
+    const el = document.getElementById(v); if (el) el.classList.toggle("hidden", v !== id);
   });
   document.getElementById("bottomNav").classList.toggle("hidden", id === "examView" || id === "landingView" || id === "practiceView");
 }
