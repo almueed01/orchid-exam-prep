@@ -330,6 +330,23 @@
   }
   .conf-btn.sure { background: rgba(16,185,129,0.16); border-color: var(--emerald); color: #059669; }
   .conf-btn.guess { background: rgba(245,158,11,0.18); border-color: var(--amber); color: #B45309; }
+  .sg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .sg-card { padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(148,163,184,0.06); }
+  .sg-card.sure-box { border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.07); }
+  .sg-card.guess-box { border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.08); }
+  .sg-title { font-size: 12px; font-weight: 800; margin-bottom: 4px; }
+  .sg-nums { font-size: 13px; font-weight: 700; display: flex; gap: 10px; flex-wrap: wrap; }
+  .conf-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .conf-tag.sure { background: rgba(16,185,129,0.14); color: #047857; border: 1px solid rgba(16,185,129,0.35); }
+  .conf-tag.guess { background: rgba(245,158,11,0.16); color: #B45309; border: 1px solid rgba(245,158,11,0.4); }
+  .rev-card.right { border-left: 4px solid #10B981; background: rgba(16,185,129,0.05); padding: 12px; border-radius: 12px; border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+  .rev-card.wrong { border-left: 4px solid #EF4444; background: rgba(239,68,68,0.05); padding: 12px; border-radius: 12px; border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+  .rev-card.skipped { border-left: 4px solid #94A3B8; background: rgba(148,163,184,0.07); padding: 12px; border-radius: 12px; border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+  .subj-chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; }
+  .subj-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .pw-hint { margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: rgba(91,33,182,0.06); border: 1px dashed rgba(91,33,182,0.28); font-size: 11.5px; color: var(--muted); }
+  .pw-rules { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 5px; }
+  .pw-rule.ok { color: #059669; font-weight: 700; }
   .radar-box {
     background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.4);
     border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px;
@@ -457,9 +474,9 @@
       <span class="focus-chip">✨ Clean &amp; Ad-Free</span>
     </div>
     <div class="stats-strip">
-      <div class="mini-stat" onclick="switchTab('exams')">
+      <div class="mini-stat" onclick="switchTab('history')" title="View all exam history &amp; subject breakdown">
         <div class="mini-num" id="stExams">0</div>
-        <div class="mini-lbl">Model Tests</div>
+        <div class="mini-lbl">Exams Taken</div>
       </div>
       <div class="mini-stat" onclick="switchTab('mistakes')">
         <div class="mini-num" id="stMistakes" style="color:#EF4444;">0</div>
@@ -467,7 +484,7 @@
       </div>
       <div class="mini-stat" onclick="switchTab('bookmarks')">
         <div class="mini-num" id="stBookmarks" style="color:#F59E0B;">0</div>
-        <div class="mini-lbl">Saved</div>
+        <div class="mini-lbl">Bookmarks</div>
       </div>
     </div>
 
@@ -522,14 +539,14 @@
     </div>
     <div id="examList"><div class="card"><p class="sub" style="margin:0;">Loading exams...</p></div></div>
 
-    <!-- Personal Exam History (auto-tracked per account) -->
+    <!-- Personal Exam History Preview (latest 3 on home, full list inside History view) -->
     <div class="card" id="myHistoryCard" style="margin-top:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <div>
           <h2 style="margin:0;font-size:16px;">📊 My Exam History</h2>
-          <p class="sub" style="margin:2px 0 0;">Your recent scores, right/wrong breakdown &amp; progress.</p>
+          <p class="sub" style="margin:2px 0 0;">Latest 3 exams — tap any exam to review every question.</p>
         </div>
-        <button class="btn ghost sm hidden" id="clearHistBtn" onclick="clearMyHistory()">Clear</button>
+        <button class="btn ghost sm hidden" id="viewAllHistBtn" onclick="switchTab('history')">View All</button>
       </div>
       <div id="myHistoryList" style="margin-top:10px;"><p class="sub" style="margin:0;">Take your first exam to start tracking progress here!</p></div>
     </div>
@@ -719,23 +736,58 @@
         <div class="stat-box"><div class="stat-num" id="resCorrect" style="color:var(--emerald);">0</div><div class="stat-lbl">Correct</div></div>
         <div class="stat-box"><div class="stat-num" id="resWrong" style="color:var(--danger);">0</div><div class="stat-lbl">Wrong</div></div>
       </div>
+      <div id="sureGuessBox" class="sg-grid hidden"></div>
       <div id="negLossBox" class="neg-loss hidden"></div>
       <div id="guessRadarBox" class="radar-box hidden"></div>
-      <div class="row">
+      <div class="row" style="gap:8px;flex-wrap:wrap;">
         <button class="btn" onclick="switchTab('exams')">&larr; Back</button>
-        <button class="btn emerald" onclick="shareResult()">Share Result</button>
-        <button class="btn ghost" onclick="window.print()">🖨 Print / Save PDF</button>
+        <button class="btn emerald" onclick="shareResult()">📸 Share Result</button>
+        <button class="btn ghost" id="resReviewBtn" onclick="openCurrentReview()">📋 Review All Qs</button>
         <button class="btn ghost" onclick="switchTab('mistakes')">Mistake Book</button>
       </div>
     </div>
     <div class="card">
-      <h2>Mistakes from This Exam</h2>
+      <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h2 style="margin:0;">Mistakes from This Exam</h2>
+        <button class="btn ghost sm" onclick="openCurrentReview()">View Full Paper ▸</button>
+      </div>
       <div id="mistakeBox"></div>
     </div>
     <div class="card">
       <h2>Live Leaderboard (Top 20)</h2>
       <div id="leaderBox"></div>
     </div>
+  </div>
+
+  <!-- Full Cloud Exam History View (Subject-Wise Breakdown + Review) -->
+  <div id="historyView" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;">📊 My Exam History</h2>
+          <p class="sub" style="margin:2px 0 0;">Cloud-synced to your account • Tap any exam to review full paper.</p>
+        </div>
+        <button class="btn ghost sm" onclick="switchTab('exams')">&larr; Back</button>
+      </div>
+      <div id="histSubjSummary" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;"></div>
+    </div>
+    <div id="fullHistoryList"></div>
+  </div>
+
+  <!-- Post-Exam Full Question Paper Review View (Mistake Book Style) -->
+  <div id="reviewView" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div>
+          <h2 id="revTitle" style="margin:0;">Exam Review</h2>
+          <p class="sub" id="revMeta" style="margin:2px 0 0;"></p>
+        </div>
+        <button class="btn ghost sm" id="revBackBtn" onclick="goBackFromReview()">&larr; Back</button>
+      </div>
+      <div id="revSureGuessBox" class="sg-grid hidden"></div>
+      <div id="revFilterBar" class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px;"></div>
+    </div>
+    <div id="revQuestionList"></div>
   </div>
 
   <footer>
@@ -781,7 +833,17 @@
     <label>Email</label>
     <input id="authEmail" type="email" placeholder="you@example.com">
     <label>Password</label>
-    <input id="authPass" type="password" placeholder="At least 6 characters">
+    <input id="authPass" type="password" placeholder="Enter your password" oninput="updatePwHelper()">
+    <div id="pwHelper" class="pw-hint hidden">
+      <div><strong>Example:</strong> <code>Orchid@2026</code> (use uppercase, lowercase, number &amp; symbol)</div>
+      <div class="pw-rules">
+        <span id="pwR8" class="pw-rule">○ 8+ chars</span>
+        <span id="pwRU" class="pw-rule">○ A-Z</span>
+        <span id="pwRL" class="pw-rule">○ a-z</span>
+        <span id="pwRN" class="pw-rule">○ 0-9</span>
+        <span id="pwRS" class="pw-rule">○ Symbol (@#$!)</span>
+      </div>
+    </div>
     <div id="authMsg" class="err"></div>
     <button id="authSubmitBtn" class="btn" style="width:100%;margin-top:14px;" onclick="submitAuth()">Sign In</button>
     <div style="text-align:center;margin-top:12px;font-size:13px;">
@@ -993,7 +1055,27 @@ function toggleAuthMode() {
   document.getElementById("authSubmitBtn").textContent = up ? "Create Account" : "Sign In";
   document.getElementById("authSwitchText").textContent = up ? "Already have an account?" : "New student?";
   document.getElementById("authSwitchLink").textContent = up ? "Sign In" : "Create Account";
+  const ph = document.getElementById("pwHelper");
+  if (ph) ph.classList.toggle("hidden", !up);
+  const passEl = document.getElementById("authPass");
+  if (passEl) passEl.placeholder = up ? "e.g. Orchid@2026" : "Enter your password";
+  if (up) updatePwHelper();
   document.getElementById("authMsg").textContent = "";
+}
+
+function updatePwHelper() {
+  const v = (document.getElementById("authPass") || {}).value || "";
+  const set = (id, ok, lbl) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = "pw-rule" + (ok ? " ok" : "");
+    el.textContent = (ok ? "✓ " : "○ ") + lbl;
+  };
+  set("pwR8", v.length >= 8, "8+ chars");
+  set("pwRU", /[A-Z]/.test(v), "A-Z");
+  set("pwRL", /[a-z]/.test(v), "a-z");
+  set("pwRN", /[0-9]/.test(v), "0-9");
+  set("pwRS", /[^A-Za-z0-9]/.test(v), "Symbol (@#$!)");
 }
 
 async function submitAuth() {
@@ -1042,48 +1124,265 @@ async function loadProfile() {
   renderAccountUI();
 }
 
-function getHistKey() {
-  const em = (state.profile && state.profile.email) ? state.profile.email.toLowerCase() : "guest";
-  return `orchid_hist_v1_${em}`;
-}
-function readMyHistory() {
-  try { return JSON.parse(localStorage.getItem(getHistKey()) || "[]"); } catch (e) { return []; }
-}
-function saveMyHistory(entry) {
+// Cloud-synced Exam History (zero heavy data stored on user phone)
+window._cloudHistory = [];
+window._histFilter = "ALL";
+window._lastReviewData = null;
+window._revFilter = "all";
+window._revReturnTab = "exams";
+
+function fmtHistDate(iso) {
+  if (!iso) return "";
   try {
-    const arr = readMyHistory();
-    arr.unshift(entry);
-    localStorage.setItem(getHistKey(), JSON.stringify(arr.slice(0, 50)));
-  } catch (e) {}
-  renderMyHistory();
+    const d = new Date(iso);
+    return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) + " " +
+           d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  } catch (e) { return ""; }
 }
-function clearMyHistory() {
-  if (!confirm("Clear your exam history on this device?")) return;
-  try { localStorage.removeItem(getHistKey()); } catch (e) {}
-  renderMyHistory();
+
+function srcTagHtml(src) {
+  if (src === "free_random") return `<span class="badge green" style="font-size:10px;padding:1px 6px;">FREE</span>`;
+  if (src === "custom") return `<span class="badge" style="font-size:10px;padding:1px 6px;background:rgba(245,158,11,0.16);color:#B45309;">CUSTOM</span>`;
+  if (src === "mega") return `<span class="badge" style="font-size:10px;padding:1px 6px;background:rgba(124,58,237,0.14);color:#6D28D9;">MEGA</span>`;
+  return `<span class="badge" style="font-size:10px;padding:1px 6px;">MODEL</span>`;
 }
+
+function confTagHtml(conf, status) {
+  if (conf === "sure") {
+    const lbl = status === "right" ? "✓ Sure • Right" : status === "wrong" ? "✓ Sure • Wrong" : "✓ Sure";
+    return `<span class="conf-tag sure">${lbl}</span>`;
+  }
+  if (conf === "guess") {
+    const lbl = status === "right" ? "⚡ Guess • Right" : status === "wrong" ? "⚡ Guess • Wrong" : "⚡ Guess";
+    return `<span class="conf-tag guess">${lbl}</span>`;
+  }
+  return "";
+}
+
+function getExamSubjectLabel(r) {
+  if (r.exam_source === "mega") return "Weekly Mega";
+  return (r.category && String(r.category).trim()) ? String(r.category).trim() : "General";
+}
+
+async function loadCloudHistory() {
+  if (state.profile && state.session) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_my_exam_history`, {
+        method: "POST", headers: hdrs(), body: JSON.stringify({ p_limit: 200 })
+      });
+      if (res.ok) {
+        const rows = await res.json();
+        window._cloudHistory = Array.isArray(rows) ? rows : [];
+      }
+    } catch (e) {}
+  } else {
+    window._cloudHistory = [];
+  }
+  updateCounts();
+  renderMyHistory();
+  if (!document.getElementById("historyView").classList.contains("hidden")) {
+    renderFullHistory();
+  }
+}
+
 function renderMyHistory() {
   const box = document.getElementById("myHistoryList");
-  const clr = document.getElementById("clearHistBtn");
+  const vAll = document.getElementById("viewAllHistBtn");
   if (!box) return;
-  const rows = readMyHistory();
-  if (clr) clr.classList.toggle("hidden", !rows.length);
+  const rows = window._cloudHistory || [];
+  if (vAll) {
+    vAll.classList.toggle("hidden", !rows.length);
+    vAll.textContent = `View All (${rows.length})`;
+  }
   if (!rows.length) {
-    box.innerHTML = `<p class="sub" style="margin:0;">Take your first exam to start tracking scores &amp; accuracy here!</p>`;
+    box.innerHTML = state.profile
+      ? `<p class="sub" style="margin:0;">Take your first exam to start tracking scores &amp; reviewing papers here!</p>`
+      : `<p class="sub" style="margin:0;">Sign in to save &amp; review your exam history across all devices.</p>`;
     return;
   }
-  box.innerHTML = rows.slice(0, 10).map(r => `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;border:1px solid var(--border);margin-bottom:6px;flex-wrap:wrap;">
-      <div>
-        <div style="font-weight:700;font-size:13.5px;">${esc(r.title)}</div>
-        <div style="font-size:11.5px;color:var(--muted);">${esc(r.date)} &bull; ${r.right} Right &bull; ${r.wrong} Wrong</div>
+  // Show ONLY latest 3 exams on home dashboard
+  box.innerHTML = rows.slice(0, 3).map(r => {
+    const totAns = Number(r.correct_count || 0) + Number(r.wrong_count || 0);
+    const acc = totAns > 0 ? Math.round((Number(r.correct_count || 0) / totAns) * 100) : 0;
+    return `
+    <div onclick="openAttemptReview('${r.id}','exams')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 11px;border-radius:10px;border:1px solid var(--border);margin-bottom:7px;cursor:pointer;flex-wrap:wrap;">
+      <div style="min-width:0;flex:1;">
+        <div style="font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">${srcTagHtml(r.exam_source)}<span>${esc(r.exam_title)}</span></div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${esc(fmtHistDate(r.submitted_at))} &bull; ${r.correct_count} Right &bull; ${r.wrong_count} Wrong</div>
       </div>
       <div style="text-align:right;">
-        <span class="badge ${r.acc >= 60 ? 'green' : 'red'}">Score: ${r.score}</span>
-        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${r.acc}% acc</div>
+        <span class="badge ${acc >= 60 ? 'green' : 'red'}">Score: ${r.score}</span>
+        <div style="font-size:11px;color:var(--primary);font-weight:700;margin-top:2px;">Review ▸</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function setHistoryFilter(cat) {
+  window._histFilter = cat;
+  renderFullHistory();
+}
+
+function renderFullHistory() {
+  const sumBox = document.getElementById("histSubjSummary");
+  const listBox = document.getElementById("fullHistoryList");
+  if (!sumBox || !listBox) return;
+  const rows = window._cloudHistory || [];
+  if (!rows.length) {
+    sumBox.innerHTML = "";
+    listBox.innerHTML = `<div class="card"><p class="sub" style="margin:0;">${state.profile ? "No exams taken yet. Take a Model Test, Weekly Mega, or Free Random exam!" : "Sign in to view your cloud-synced exam history."}</p></div>`;
+    return;
+  }
+  const counts = {};
+  rows.forEach(r => {
+    const k = getExamSubjectLabel(r);
+    counts[k] = (counts[k] || 0) + 1;
+  });
+  const active = window._histFilter || "ALL";
+  sumBox.innerHTML = `<button class="subj-chip ${active==='ALL'?'active':''}" onclick="setHistoryFilter('ALL')">All (${rows.length})</button>` +
+    Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([k,n]) =>
+      `<button class="subj-chip ${active===k?'active':''}" onclick="setHistoryFilter('${esc(k).replace(/'/g,"\'")}')">${esc(k)} (${n})</button>`
+    ).join("");
+
+  const filtered = active === "ALL" ? rows : rows.filter(r => getExamSubjectLabel(r) === active);
+  listBox.innerHTML = filtered.map(r => {
+    const totAns = Number(r.correct_count || 0) + Number(r.wrong_count || 0);
+    const acc = totAns > 0 ? Math.round((Number(r.correct_count || 0) / totAns) * 100) : 0;
+    const sgMini = (r.sure_right || r.sure_wrong || r.guess_right || r.guess_wrong)
+      ? ` &bull; ✓${r.sure_right||0}/${r.sure_wrong||0} &bull; ⚡${r.guess_right||0}/${r.guess_wrong||0}` : "";
+    return `
+      <div class="card" style="padding:13px 14px;margin-bottom:10px;cursor:pointer;" onclick="openAttemptReview('${r.id}','history')">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">${srcTagHtml(r.exam_source)}<span>${esc(r.exam_title)}</span></div>
+            <div class="sub" style="margin:3px 0 0;font-size:12px;">${esc(fmtHistDate(r.submitted_at))} &bull; ${r.correct_count} Right &bull; ${r.wrong_count} Wrong &bull; ${r.skipped_count||0} Skipped${sgMini}</div>
+          </div>
+          <div style="text-align:right;">
+            <span class="badge ${acc >= 60 ? 'green' : 'red'}">Score: ${r.score}</span>
+            <div style="font-size:11.5px;color:var(--primary);font-weight:700;margin-top:4px;">Review Paper ▸</div>
+          </div>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function buildSureGuessHtml(d) {
+  const sr = Number(d.sure_right || 0), sw = Number(d.sure_wrong || 0);
+  const gr = Number(d.guess_right || 0), gw = Number(d.guess_wrong || 0);
+  const neg = Number(d.negative_mark || 0);
+  const gl = (gw * neg).toFixed(2);
+  return `
+    <div class="sg-card sure-box">
+      <div class="sg-title" style="color:#047857;">✓ Sure</div>
+      <div class="sg-nums">
+        <span style="color:#059669;">${sr} Right</span>
+        <span style="color:#DC2626;">${sw} Wrong</span>
       </div>
     </div>
-  `).join("");
+    <div class="sg-card guess-box">
+      <div class="sg-title" style="color:#B45309;">⚡ 50-50 Guess</div>
+      <div class="sg-nums">
+        <span style="color:#059669;">${gr} Right</span>
+        <span style="color:#DC2626;">${gw} Wrong</span>
+      </div>
+      ${gw > 0 ? `<div style="font-size:11px;color:#B45309;margin-top:3px;">-${gl} neg mark</div>` : ""}
+    </div>`;
+}
+
+function openCurrentReview() {
+  if (!window._lastReviewData) return;
+  window._revReturnTab = "result";
+  window._revFilter = "all";
+  renderReviewView(window._lastReviewData);
+}
+
+async function openAttemptReview(attemptId, returnTab) {
+  if (!attemptId) return;
+  window._revReturnTab = returnTab || "history";
+  window._revFilter = "all";
+  document.getElementById("revTitle").textContent = "Loading paper...";
+  document.getElementById("revMeta").textContent = "";
+  document.getElementById("revQuestionList").innerHTML = `<div class="card"><p class="sub" style="margin:0;">Fetching full questions &amp; explanations...</p></div>`;
+  document.getElementById("revFilterBar").innerHTML = "";
+  document.getElementById("revSureGuessBox").classList.add("hidden");
+  showOnly("reviewView");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_my_exam_review`, {
+      method: "POST", headers: hdrs(), body: JSON.stringify({ p_attempt_id: attemptId })
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.message || "Could not load review");
+    window._lastReviewData = d;
+    renderReviewView(d);
+  } catch (e) {
+    document.getElementById("revTitle").textContent = "Review Unavailable";
+    document.getElementById("revQuestionList").innerHTML = `<div class="card"><p class="err" style="margin:0;">${esc(e.message)}</p></div>`;
+  }
+}
+
+function goBackFromReview() {
+  if (window._revReturnTab === "result") { showOnly("resultView"); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  else switchTab(window._revReturnTab || "history");
+}
+
+function setRevFilter(f) {
+  window._revFilter = f;
+  if (window._lastReviewData) renderReviewView(window._lastReviewData);
+}
+
+function renderReviewView(d) {
+  document.getElementById("revTitle").textContent = d.exam_title || "Exam Review";
+  document.getElementById("revMeta").textContent =
+    `${fmtHistDate(d.submitted_at) || "Just now"} • Score: ${d.score} • ${d.correct_count} Right • ${d.wrong_count} Wrong • ${d.skipped_count || 0} Skipped`;
+  const sgBox = document.getElementById("revSureGuessBox");
+  const hasSG = (Number(d.sure_right||0)+Number(d.sure_wrong||0)+Number(d.guess_right||0)+Number(d.guess_wrong||0)) > 0;
+  if (hasSG) { sgBox.innerHTML = buildSureGuessHtml(d); sgBox.classList.remove("hidden"); }
+  else sgBox.classList.add("hidden");
+
+  const items = Array.isArray(d.review) ? d.review : [];
+  const rc = items.filter(x => x.status === "right").length;
+  const wc = items.filter(x => x.status === "wrong").length;
+  const sc = items.filter(x => x.status === "skipped").length;
+  const f = window._revFilter || "all";
+  document.getElementById("revFilterBar").innerHTML = [
+    ["all", `All (${items.length})`],
+    ["right", `✓ Right (${rc})`],
+    ["wrong", `✗ Wrong (${wc})`],
+    ["skipped", `— Skipped (${sc})`]
+  ].map(([k, lbl]) => `<button class="subj-chip ${f===k?'active':''}" onclick="setRevFilter('${k}')">${lbl}</button>`).join("");
+
+  const shown = f === "all" ? items : items.filter(x => x.status === f);
+  const box = document.getElementById("revQuestionList");
+  if (!shown.length) {
+    box.innerHTML = `<div class="card"><p class="sub" style="margin:0;">No questions in this filter.</p></div>`;
+  } else {
+    box.innerHTML = shown.map((q, qi) => {
+      const opts = { A: q.option_a || "", B: q.option_b || "", C: q.option_c || "", D: q.option_d || "" };
+      const cTag = confTagHtml(q.confidence, q.status);
+      const stTag = q.status === "right" ? `<span class="badge green" style="font-size:10.5px;">✓ Right</span>` :
+                    q.status === "wrong" ? `<span class="badge red" style="font-size:10.5px;">✗ Wrong</span>` :
+                                           `<span class="badge" style="font-size:10.5px;">— Skipped</span>`;
+      const optsHtml = `<div style="display:grid;grid-template-columns:1fr;gap:4px;margin:8px 0;">
+        ${["A","B","C","D"].map(k => {
+          const isC = k === q.correct_option;
+          const isW = k === q.selected && !isC;
+          const st = isC ? "background:#ECFDF5;color:#065F46;border:1px solid #10B981;" :
+                     isW ? "background:#FEF2F2;color:#991B1B;border:1px solid #EF4444;" :
+                           "background:rgba(148,163,184,0.08);border:1px solid rgba(148,163,184,0.2);";
+          return `<div style="padding:6px 10px;border-radius:8px;font-size:13px;${st}"><strong>${k})</strong> ${esc(opts[k])}${isC ? " ✓" : isW ? " (Yours)" : ""}</div>`;
+        }).join("")}
+      </div>`;
+      return `<div class="rev-card ${q.status}">
+        <div style="font-weight:700;font-size:14px;line-height:1.45;">${qi + 1}. ${esc(q.question_text)}</div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;">${stTag}${cTag}</div>
+        ${optsHtml}
+        ${q.explanation ? `<div style="margin-top:5px;opacity:0.9;font-size:12.5px;">${esc(q.explanation)}</div>` : ""}
+      </div>`;
+    }).join("");
+  }
+  showOnly("reviewView");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function toggleProfileMenu(ev) {
@@ -1125,8 +1424,11 @@ function openProfileModal() {
     vu.textContent = "2 free exams / day";
     if (up) up.classList.remove("hidden");
   }
-  const hist = readMyHistory();
-  const avgAcc = hist.length ? Math.round(hist.reduce((s, r) => s + Number(r.acc || 0), 0) / hist.length) : 0;
+  const hist = window._cloudHistory || [];
+  const avgAcc = hist.length ? Math.round(hist.reduce((s, r) => {
+    const t = Number(r.correct_count || 0) + Number(r.wrong_count || 0);
+    return s + (t > 0 ? Math.round((Number(r.correct_count || 0) / t) * 100) : 0);
+  }, 0) / hist.length) : 0;
   document.getElementById("pmExams").textContent = hist.length;
   document.getElementById("pmAcc").textContent = avgAcc + "%";
   const stEl = document.getElementById("streakPill");
@@ -1221,7 +1523,7 @@ function showOnly(id) {
 }
 
 function updateCounts() {
-  document.getElementById("stExams").textContent = state.exams.length;
+  document.getElementById("stExams").textContent = (window._cloudHistory || []).length;
   document.getElementById("stMistakes").textContent = state.mistakes.length;
   document.getElementById("stBookmarks").textContent = state.bookmarks.length;
   document.getElementById("mbCountD").textContent = state.mistakes.length;
@@ -1232,7 +1534,8 @@ function switchTab(tab) {
   stopTimer();
   try { history.replaceState(null, "", "#" + tab); } catch (e) {}
   document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-  if (tab === "exams") { showOnly("homeView"); renderExams(); loadFreeExamCard(); }
+  if (tab === "exams") { showOnly("homeView"); renderExams(); loadFreeExamCard(); renderMyHistory(); }
+  else if (tab === "history") { showOnly("historyView"); renderFullHistory(); }
   else if (tab === "mega") { showOnly("megaView"); renderMegaExams(); }
   else if (tab === "custom") { showOnly("customView"); loadBankSummary(); }
   else if (tab === "mistakes") { showOnly("mistakesView"); renderSavedMistakes(); }
@@ -1249,9 +1552,12 @@ async function loadSyncedData() {
       if (mr.ok) state.mistakes = await mr.json();
       if (br.ok) state.bookmarks = await br.json();
     } catch (e) {}
+    await loadCloudHistory();
   } else {
     state.mistakes = readLS(LS_MISTAKES, []);
     state.bookmarks = readLS(LS_BOOKMARKS, []);
+    window._cloudHistory = [];
+    renderMyHistory();
   }
   updateCounts();
 }
@@ -2074,13 +2380,15 @@ async function saveMistakesToBook(exam, mistakes, meta) {
       };
     }
     if (state.mistakes.some(x => x.question_text === m.question_text)) continue;
+    const confVal = m.confidence || (qObj && state.confidence && state.confidence[qObj.id]) || "";
     const item = {
       category: (exam && exam.category) || "General",
       exam_title: (exam && exam.title) || "",
       question_text: m.question_text,
       selected: m.selected,
       correct_option: m.correct_option,
-      explanation: m.explanation || ""
+      explanation: m.explanation || "",
+      confidence: (confVal === "sure" || confVal === "guess") ? confVal : ""
     };
     if (state.profile && state.session) {
       try {
@@ -2121,66 +2429,118 @@ async function submitExam() {
   btn.disabled = true; btn.textContent = "Grading..."; msg.textContent = "";
   try {
     const nm = state.activeStudentName || (function(){try{return localStorage.getItem(LS_NAME)||"Student"}catch(e){return "Student"}})();
+    const exTitle = (state.activeExam && state.activeExam.title) || "Exam";
+    const exCat = (state.activeExam && state.activeExam.category) || "General";
+    const qIds = (state.questions || []).map(q => q.id).filter(Boolean);
+    const isFreeRand = !!(state.isCustomExam && /free random/i.test(exTitle));
+    const isMega = !!(!state.isCustomExam && /mega/i.test(exTitle + " " + exCat));
+    const exSource = state.isCustomExam ? (isFreeRand ? "free_random" : "custom") : (isMega ? "mega" : "model");
+    const confPayload = state.confidence || {};
+
     const res = state.isCustomExam
       ? await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_custom_exam`, {
           method: "POST", headers: hdrs(),
-          body: JSON.stringify({ p_answers: state.answers, p_negative_mark: state.customNeg })
+          body: JSON.stringify({
+            p_answers: state.answers,
+            p_negative_mark: state.customNeg,
+            p_confidence: confPayload,
+            p_exam_title: exTitle,
+            p_category: exCat,
+            p_exam_source: exSource,
+            p_question_ids: qIds,
+            p_student_name: nm
+          })
         })
       : await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_exam`, {
           method: "POST", headers: hdrs(),
-          body: JSON.stringify({ p_exam_id: state.activeExam.id, p_student_name: nm, p_answers: state.answers })
+          body: JSON.stringify({
+            p_exam_id: state.activeExam.id,
+            p_student_name: nm,
+            p_answers: state.answers,
+            p_confidence: confPayload,
+            p_exam_source: exSource
+          })
         });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || "Grading failed");
     bumpStreak();
-    const totAns = Number(data.correct_count || 0) + Number(data.wrong_count || 0);
     if (!state.isCustomExam && state.activeExam && state.activeExam.id) {
       markExamCompleted(state.activeExam.id, data.score);
     }
-    saveMyHistory({
-      title: (state.activeExam && state.activeExam.title) || "Exam",
+
+    // Store full review paper in memory (NOT localStorage!) for instant post-exam review
+    window._lastReviewData = {
+      id: data.attempt_id || null,
+      exam_source: exSource,
+      exam_title: exTitle,
+      category: exCat,
       score: data.score,
-      right: Number(data.correct_count || 0),
-      wrong: Number(data.wrong_count || 0),
-      acc: totAns > 0 ? Math.round((Number(data.correct_count || 0) / totAns) * 100) : 0,
-      date: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) + " " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-    });
+      correct_count: Number(data.correct_count || 0),
+      wrong_count: Number(data.wrong_count || 0),
+      skipped_count: Number(data.skipped_count || 0),
+      total_questions: Number(data.total_questions || qIds.length),
+      negative_mark: Number(data.negative_mark || 0),
+      sure_right: Number(data.sure_right || 0),
+      sure_wrong: Number(data.sure_wrong || 0),
+      guess_right: Number(data.guess_right || 0),
+      guess_wrong: Number(data.guess_wrong || 0),
+      submitted_at: new Date().toISOString(),
+      review: Array.isArray(data.review) ? data.review : []
+    };
+    window._lastResultCard = window._lastReviewData;
+
     await saveMistakesToBook(state.activeExam, data.mistakes, {
       score: data.score,
       right: Number(data.correct_count || 0),
       wrong: Number(data.wrong_count || 0),
-      total_q: (state.questions || []).length,
+      total_q: Number(data.total_questions || qIds.length),
       duration_min: Number((state.activeExam && (state.activeExam.duration_minutes || state.activeExam.duration)) || (state.isCustomExam ? state.customMin : 0) || 0),
       submitted_at: new Date().toISOString()
     });
-    document.getElementById("resSub").textContent = `${state.activeExam.title} • -${data.negative_mark} / wrong`;
+
+    // Refresh cloud history counter silently
+    if (state.profile && state.session) {
+      loadCloudHistory();
+    }
+
+    document.getElementById("resSub").textContent = `${exTitle} • -${data.negative_mark} / wrong`;
     document.getElementById("resScore").textContent = data.score;
     document.getElementById("resCorrect").textContent = data.correct_count;
     document.getElementById("resWrong").textContent = data.wrong_count;
+    const revBtn = document.getElementById("resReviewBtn");
+    if (revBtn) revBtn.textContent = `📋 Review All Qs (${window._lastReviewData.review.length})`;
+
+    const sgBox = document.getElementById("sureGuessBox");
+    if (sgBox) {
+      sgBox.innerHTML = buildSureGuessHtml(window._lastReviewData);
+      sgBox.classList.remove("hidden");
+    }
+
     const lost = (Number(data.wrong_count || 0) * Number(data.negative_mark || 0)).toFixed(2);
-    state.lastResultText = `I scored ${data.score} (${data.correct_count} right, ${data.wrong_count} wrong) on "${state.activeExam.title}" at Orchid Exam Prep!\nTry it free: https://almueed01.github.io/orchid-exam-prep/`;
     const negBox = document.getElementById("negLossBox");
     if (Number(lost) > 0) {
       negBox.textContent = `Negative-mark loss: -${lost} marks lost due to ${data.wrong_count} wrong answer(s).`;
       negBox.classList.remove("hidden");
     } else negBox.classList.add("hidden");
+
     recordReadiness(data.correct_count, data.wrong_count);
     const grBox = document.getElementById("guessRadarBox");
-    if (grBox && data.mistakes && state.confidence) {
-      let guessWrong = 0;
-      data.mistakes.forEach(m => {
-        const qObj = state.questions.find(x => x.question_text === m.question_text);
-        if (qObj && state.confidence[qObj.id] === "guess") guessWrong++;
-      });
-      if (guessWrong > 0) {
-        const gl = (guessWrong * Number(data.negative_mark || 0)).toFixed(2);
-        grBox.innerHTML = `🎯 <strong>Guess Radar:</strong> You lost <strong>-${gl} marks</strong> on <strong>${guessWrong}</strong> risky guess(es). Skipping unsure ones could have saved your rank!`;
-        grBox.classList.remove("hidden");
-      } else { grBox.classList.add("hidden"); }
-    }
+    if (grBox) grBox.classList.add("hidden"); // Replaced by always-visible Sure vs Guess card
+
     document.getElementById("mistakeBox").innerHTML = (!data.mistakes || !data.mistakes.length)
-      ? `<div class="ok">No mistakes recorded! Great job.</div>`
-      : data.mistakes.map(m => `<div class="mistake"><strong>${esc(m.question_text)}</strong><br>Yours: <strong>${esc(m.selected)}</strong> • Correct: <strong style="color:#059669;">${esc(m.correct_option)}</strong>${m.explanation ? `<div style="margin-top:4px;opacity:0.85;">${esc(m.explanation)}</div>` : ""}</div>`).join("");
+      ? `<div class="ok">No mistakes recorded! Tap "Review All Qs" above to see every explanation.</div>`
+      : data.mistakes.map((m, i) => {
+          const cTag = confTagHtml(m.confidence, "wrong");
+          return `<div class="mistake">
+            <strong>${i+1}. ${esc(m.question_text)}</strong>
+            <div style="margin:5px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <span>Yours: <strong>${esc(m.selected)}</strong> • Correct: <strong style="color:#059669;">${esc(m.correct_option)}</strong></span>
+              ${cTag}
+            </div>
+            ${m.explanation ? `<div style="margin-top:4px;opacity:0.88;">${esc(m.explanation)}</div>` : ""}
+          </div>`;
+        }).join("");
+
     showOnly("resultView");
     window.scrollTo({ top: 0, behavior: "smooth" });
     if (!state.isCustomExam) await loadLeaderboard(state.activeExam.id);
@@ -2189,13 +2549,141 @@ async function submitExam() {
   finally { btn.disabled = false; btn.textContent = "Submit Exam"; }
 }
 
-function shareResult() {
-  if (!state.lastResultText) return;
-  if (navigator.share) {
-    navigator.share({ title: "Orchid Exam Prep Result", text: state.lastResultText }).catch(()=>{});
-  } else if (navigator.clipboard) {
-    navigator.clipboard.writeText(state.lastResultText).then(() => alert("Result copied! Paste in WhatsApp or Facebook."));
-  }
+// Branded PNG Scorecard Share (NO questions — pure shareable result image!)
+async function shareResult() {
+  const d = window._lastResultCard || window._lastReviewData;
+  if (!d) return;
+  const W = 1080, H = 1080;
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+
+  // Royal violet gradient background
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#1E1B4B");
+  bg.addColorStop(0.55, "#4C1D95");
+  bg.addColorStop(1, "#0F172A");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle decorative glow circles
+  ctx.fillStyle = "rgba(16,185,129,0.16)";
+  ctx.beginPath(); ctx.arc(920, 140, 220, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(139,92,246,0.20)";
+  ctx.beginPath(); ctx.arc(140, 950, 240, 0, Math.PI * 2); ctx.fill();
+
+  // Inner white card
+  const cx = 76, cy = 84, cw = W - 152, ch = H - 168, r = 36;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.beginPath();
+  ctx.moveTo(cx + r, cy);
+  ctx.arcTo(cx + cw, cy, cx + cw, cy + ch, r);
+  ctx.arcTo(cx + cw, cy + ch, cx, cy + ch, r);
+  ctx.arcTo(cx, cy + ch, cx, cy, r);
+  ctx.arcTo(cx, cy, cx + cw, cy, r);
+  ctx.closePath();
+  ctx.fill();
+
+  // Header pill
+  ctx.fillStyle = "#5B21B6";
+  ctx.fillRect(cx, cy, cw, 118);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "bold 40px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Orchid Exam Prep", W / 2, cy + 56);
+  ctx.fillStyle = "#DDD6FE";
+  ctx.font = "600 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText("BCS • Bank • Primary • NTRCA", W / 2, cy + 94);
+
+  // Exam title & date
+  ctx.fillStyle = "#0F172A";
+  ctx.font = "bold 36px system-ui, -apple-system, sans-serif";
+  const titleStr = String(d.exam_title || "Exam Result").slice(0, 36);
+  ctx.fillText(titleStr, W / 2, cy + 190);
+  ctx.fillStyle = "#64748B";
+  ctx.font = "500 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText(fmtHistDate(d.submitted_at) || new Date().toDateString(), W / 2, cy + 230);
+
+  // Big Accuracy badge
+  const totAns = Number(d.correct_count || 0) + Number(d.wrong_count || 0);
+  const acc = totAns > 0 ? Math.round((Number(d.correct_count || 0) / totAns) * 100) : 0;
+
+  // 3 stat boxes
+  const stats = [
+    ["FINAL SCORE", String(d.score), "#5B21B6", "#F5F3FF"],
+    ["CORRECT", String(d.correct_count), "#059669", "#ECFDF5"],
+    ["WRONG", String(d.wrong_count), "#DC2626", "#FEF2F2"]
+  ];
+  const bw = 262, bh = 180, gap = 24;
+  const startX = (W - (bw * 3 + gap * 2)) / 2;
+  stats.forEach(([lbl, val, col, bgc], i) => {
+    const bx = startX + i * (bw + gap), by = cy + 275;
+    ctx.fillStyle = bgc;
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(bx, by, bw, bh);
+    ctx.fillStyle = col;
+    ctx.font = "bold 66px system-ui, -apple-system, sans-serif";
+    ctx.fillText(val, bx + bw / 2, by + 102);
+    ctx.fillStyle = "#475569";
+    ctx.font = "bold 20px system-ui, -apple-system, sans-serif";
+    ctx.fillText(lbl, bx + bw / 2, by + 148);
+  });
+
+  // Accuracy Pill
+  ctx.fillStyle = "#0F172A";
+  ctx.font = "bold 32px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`Accuracy: ${acc}%`, W / 2, cy + 520);
+
+  // Sure vs Guess summary boxes
+  const sgY = cy + 560;
+  ctx.fillStyle = "#ECFDF5";
+  ctx.fillRect(startX, sgY, 405, 130);
+  ctx.fillStyle = "#047857";
+  ctx.font = "bold 26px system-ui, -apple-system, sans-serif";
+  ctx.fillText("✓ SURE", startX + 202, sgY + 46);
+  ctx.fillStyle = "#0F172A";
+  ctx.font = "bold 28px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`${d.sure_right || 0} Right  •  ${d.sure_wrong || 0} Wrong`, startX + 202, sgY + 95);
+
+  ctx.fillStyle = "#FEF3C7";
+  ctx.fillRect(startX + 429, sgY, 405, 130);
+  ctx.fillStyle = "#B45309";
+  ctx.font = "bold 26px system-ui, -apple-system, sans-serif";
+  ctx.fillText("⚡ 50-50 GUESS", startX + 631, sgY + 46);
+  ctx.fillStyle = "#0F172A";
+  ctx.font = "bold 28px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`${d.guess_right || 0} Right  •  ${d.guess_wrong || 0} Wrong`, startX + 631, sgY + 95);
+
+  // Branded footer
+  ctx.fillStyle = "#64748B";
+  ctx.font = "600 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText("Practice free job exams • Powered by Orchid Soft", W / 2, cy + ch - 84);
+  ctx.fillStyle = "#5B21B6";
+  ctx.font = "bold 24px system-ui, -apple-system, sans-serif";
+  ctx.fillText("almueed01.github.io/orchid-exam-prep", W / 2, cy + ch - 44);
+
+  c.toBlob(async (blob) => {
+    if (!blob) return;
+    const fileName = "orchid-exam-result.png";
+    try {
+      const file = new File([blob], fileName, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: "Orchid Exam Prep Result"
+        });
+        return;
+      }
+    } catch (e) {}
+    // Fallback download PNG
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }, "image/png");
 }
 
 function fmtMBDate(iso) {
@@ -2300,10 +2788,12 @@ function renderSavedMistakes() {
                 return `<div style="padding:6px 10px;border-radius:8px;font-size:13px;${st}"><strong>${k})</strong> ${esc(o[k] || "")}${isC ? " ✓" : isW ? " (Yours)" : ""}</div>`;
               }).join("")}
             </div>` : `<div style="margin:4px 0;">Yours: <strong>${esc(m.selected)}</strong> • Correct: <strong style="color:#059669;">${esc(m.correct_option)}</strong></div>`;
+            const mbConfTag = confTagHtml(m.confidence, "wrong");
             return `<div class="mistake" style="margin-bottom:10px;">
-              <div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px;">
-                <strong>${qi + 1}. ${esc(m.question_text)}</strong>
-                <button class="btn ghost sm" onclick="removeMistake(${it.globalIdx})" style="white-space:nowrap;">Mark Learned ✓</button>
+              <strong style="display:block;line-height:1.45;">${qi + 1}. ${esc(m.question_text)}</strong>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap;">
+                <div>${mbConfTag}</div>
+                <button class="btn ghost sm" onclick="removeMistake(${it.globalIdx})" style="white-space:nowrap;padding:4px 10px;font-size:12px;">Mark Learned ✓</button>
               </div>
               ${optsHtml}
               ${m.explanation ? `<div style="margin-top:4px;opacity:0.88;font-size:12.5px;">${esc(m.explanation)}</div>` : ""}
