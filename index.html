@@ -2070,6 +2070,40 @@ function renderMegaExams() {
     </div>
   `;
 
+  if (!published.length && !upcoming.length) {
+    const label = activeRmDayKey ? activeRmDayLabel : (activeRmType === "all" ? "Routine & Mega" : activeRmType);
+    html += `<div class="card"><p class="sub" style="margin:0;">No <strong>${esc(label)}</strong> exams published yet. ${(activeRmDayKey || activeRmType !== 'all') ? '<button type="button" class="btn ghost sm" style="margin-left:8px;" onclick="setRmType(\'all\')">Show All Exams</button>' : 'Check the 2027 schedule above or try a Model Test!'}</p></div>`;
+    box.innerHTML = html;
+    return;
+  }
+
+  // 1. LIVE / PUBLISHED FIRST so students immediately see Start Exam!
+  if (activeRmType === "all" && !activeRmDayKey) {
+    const megasOnly = published.filter(isTrueMegaExam);
+    const finalsOnly = published.filter(isFinalExam);
+    const routinesOnly = published.filter(isRoutineExam);
+    if (megasOnly.length) {
+      html += `<div style="margin:6px 0 8px;font-size:13px;font-weight:800;color:#6D28D9;">🏆 WEEKLY MEGA EXAMS</div>`;
+      html += renderMegaCardHTML(megasOnly[0], pro, true);
+      if (megasOnly.length > 1) {
+        html += `<div style="margin:14px 0 8px;font-size:12.5px;font-weight:800;color:var(--muted);">📁 Past Mega Archive (${megasOnly.length - 1})</div>`;
+        html += megasOnly.slice(1).map(e => renderMegaCardHTML(e, pro, false)).join("");
+      }
+    }
+    if (routinesOnly.length) {
+      html += `<div style="margin:16px 0 8px;font-size:13px;font-weight:800;color:#4C1D95;">📅 DAILY ROUTINE EXAMS (${routinesOnly.length})</div>`;
+      html += routinesOnly.map(e => renderMegaCardHTML(e, pro, false)).join("");
+    }
+    if (finalsOnly.length) {
+      html += `<div style="margin:16px 0 8px;font-size:13px;font-weight:800;color:#0F766E;">🎯 SUBJECT FINAL EXAMS (${finalsOnly.length})</div>`;
+      html += finalsOnly.map(e => renderMegaCardHTML(e, pro, false)).join("");
+    }
+  } else if (published.length) {
+    html += `<div style="margin:6px 0 8px;font-size:13px;font-weight:800;color:#4C1D95;">LIVE / PUBLISHED (${published.length})</div>`;
+    html += published.map((e, i) => renderMegaCardHTML(e, pro, i === 0 && isTrueMegaExam(e))).join("");
+  }
+
+  // 2. UPCOMING SCHEDULED BELOW LIVE EXAMS
   if (upcoming.length) {
     const nxt = upcoming[0];
     const rest = upcoming.slice(1);
@@ -2078,7 +2112,7 @@ function renderMegaExams() {
       ? `<span class="badge final">🎯 FINAL</span>`
       : (isRoutineExam(nxt) ? `<span class="badge routine">📅 ROUTINE</span>` : `<span class="badge mega">🏆 MEGA</span>`);
 
-    html += `<div style="margin:8px 0 8px;font-size:13px;font-weight:800;color:#5B21B6;">⏰ NEXT UP</div>`;
+    html += `<div style="margin:${published.length ? '18px' : '6px'} 0 8px;font-size:13px;font-weight:800;color:#5B21B6;">⏰ NEXT UP</div>`;
     html += `
       <div class="exam-item mega-card" style="border:2px dashed #8B5CF6;background:linear-gradient(135deg,#F5F3FF,#FFFFFF);">
         <div>
@@ -2129,38 +2163,6 @@ function renderMegaExams() {
         }).join("") + `</div>`;
       }
     }
-  }
-
-  if (!published.length && !upcoming.length) {
-    const label = activeRmDayKey ? activeRmDayLabel : (activeRmType === "all" ? "Routine & Mega" : activeRmType);
-    html += `<div class="card"><p class="sub" style="margin:0;">No <strong>${esc(label)}</strong> exams published yet. ${(activeRmDayKey || activeRmType !== 'all') ? '<button type="button" class="btn ghost sm" style="margin-left:8px;" onclick="setRmType(\'all\')">Show All Exams</button>' : 'Check the 2027 schedule above or try a Model Test!'}</p></div>`;
-    box.innerHTML = html;
-    return;
-  }
-
-  if (activeRmType === "all" && !activeRmDayKey) {
-    const megasOnly = published.filter(isTrueMegaExam);
-    const finalsOnly = published.filter(isFinalExam);
-    const routinesOnly = published.filter(isRoutineExam);
-    if (megasOnly.length) {
-      html += `<div style="margin:${upcoming.length ? '18px' : '6px'} 0 8px;font-size:13px;font-weight:800;color:#6D28D9;">🏆 WEEKLY MEGA EXAMS</div>`;
-      html += renderMegaCardHTML(megasOnly[0], pro, true);
-      if (megasOnly.length > 1) {
-        html += `<div style="margin:14px 0 8px;font-size:12.5px;font-weight:800;color:var(--muted);">📁 Past Mega Archive (${megasOnly.length - 1})</div>`;
-        html += megasOnly.slice(1).map(e => renderMegaCardHTML(e, pro, false)).join("");
-      }
-    }
-    if (routinesOnly.length) {
-      html += `<div style="margin:18px 0 8px;font-size:13px;font-weight:800;color:#4C1D95;">📅 DAILY ROUTINE EXAMS (${routinesOnly.length})</div>`;
-      html += routinesOnly.map(e => renderMegaCardHTML(e, pro, false)).join("");
-    }
-    if (finalsOnly.length) {
-      html += `<div style="margin:18px 0 8px;font-size:13px;font-weight:800;color:#0F766E;">🎯 SUBJECT FINAL EXAMS (${finalsOnly.length})</div>`;
-      html += finalsOnly.map(e => renderMegaCardHTML(e, pro, false)).join("");
-    }
-  } else if (published.length) {
-    html += `<div style="margin:${upcoming.length ? '16px' : '6px'} 0 8px;font-size:13px;font-weight:800;color:#4C1D95;">LIVE / PUBLISHED (${published.length})</div>`;
-    html += published.map((e, i) => renderMegaCardHTML(e, pro, i === 0 && isTrueMegaExam(e))).join("");
   }
   box.innerHTML = html;
 }
