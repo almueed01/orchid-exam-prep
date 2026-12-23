@@ -394,6 +394,17 @@
   .rt-foot { margin-top:11px; padding-top:10px; border-top:1px dashed #CBD5E1; font-size:11.5px; color:#475569; display:flex; flex-wrap:wrap; gap:6px 14px; }
   .badge.routine { background:#EDE9FE; color:#5B21B6; border:1px solid #C4B5FD; }
 
+
+  .rt-day { cursor:pointer; transition:border-color .15s, box-shadow .15s, transform .1s; }
+  .rt-day:hover { border-color:#8B5CF6; box-shadow:0 3px 10px rgba(109,40,217,.10); transform:translateY(-1px); }
+  .rt-day.selected { border:2px solid #059669 !important; box-shadow:0 0 0 3px rgba(5,150,105,.16); }
+  .rm-filters { display:flex; gap:7px; flex-wrap:wrap; align-items:center; margin:4px 0 12px; }
+  .rm-chip { border:1px solid #E2E8F0; background:#fff; color:#334155; font-size:12px; font-weight:700; padding:6px 13px; border-radius:999px; cursor:pointer; transition:all .15s; }
+  .rm-chip:hover { border-color:#8B5CF6; color:#4C1D95; }
+  .rm-chip.active { background:#4C1D95; color:#fff; border-color:#4C1D95; }
+  .rm-day-pill { font-size:11.5px; font-weight:700; background:#ECFDF5; color:#065F46; border:1px solid #6EE7B7; padding:5px 10px; border-radius:999px; cursor:pointer; }
+  .badge.final { background:#CCFBF1; color:#0F766E; border:1px solid #5EEAD4; }
+
 </style>
 </head>
 <body>
@@ -1732,13 +1743,60 @@ async function loadExams() {
 }
 
 
+function isFinalExam(e) {
+  const t = ((e && e.title) || "").toLowerCase();
+  return /\bsubject\s+final\b|\bsat\s+final\b|\bfull\s+subject\b/.test(t);
+}
 function isRoutineExam(e) {
   const t = ((e && e.title) || "").toLowerCase();
-  return (t.includes("routine") || t.includes("daily")) && !t.includes("mega") && !t.includes("weekly");
+  return (/\broutine\b|\bdaily\b/.test(t)) && !isFinalExam(e) && !(/\bmega\b|\bweekly\b/.test(t));
+}
+function isTrueMegaExam(e) {
+  const t = ((e && e.title) || "").toLowerCase();
+  return (/\bmega\b|\bweekly\b/.test(t)) && !isFinalExam(e);
 }
 function isMegaExam(e) {
-  const t = ((e && e.title) || "").toLowerCase();
-  return t.includes("mega") || t.includes("weekly") || t.includes("routine") || t.includes("daily");
+  return isTrueMegaExam(e) || isRoutineExam(e) || isFinalExam(e);
+}
+let activeRmType = "all"; // all | routine | final | mega
+let activeRmDayKey = null; // null | sun | mon | tue | wed | thu | fri | sat
+let activeRmDayLabel = "";
+function setRmType(t) {
+  activeRmType = t;
+  activeRmDayKey = null;
+  activeRmDayLabel = "";
+  renderWeeklyRoutineCard();
+  renderMegaExams();
+}
+function selectRoutineDay(dayKey, label) {
+  if (activeRmDayKey === dayKey) {
+    activeRmDayKey = null;
+    activeRmDayLabel = "";
+  } else {
+    activeRmDayKey = dayKey;
+    activeRmDayLabel = label;
+    activeRmType = "all";
+  }
+  renderWeeklyRoutineCard();
+  renderMegaExams();
+  const el = document.getElementById("megaExamList");
+  if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function matchesDayFilter(e, dayKey) {
+  if (!dayKey) return true;
+  if (dayKey === "fri") return isTrueMegaExam(e);
+  if (dayKey === "sat") return isFinalExam(e);
+  // Sun–Thu strictly show Routine/Daily subject tests (never hijacked by Sat Subject Final)
+  if (isFinalExam(e) || isTrueMegaExam(e)) return false;
+  const hay = (((e && e.title) || "") + " " + ((e && e.category) || "")).toLowerCase();
+  const reMap = {
+    sun: /\bbangla\b|বাংলা|\bsun\b|\bsunday\b/,
+    mon: /\benglish\b|ইংরেজি|\bmon\b|\bmonday\b/,
+    tue: /\bmath\b|\bmathematics\b|গণিত|\barithmetic\b|\balgebra\b|\bgeometry\b|\btue\b|\btuesday\b/,
+    wed: /\bgk\b|\bgeneral\s+knowledge\b|সাধারণ\s+জ্ঞান|\bbangladesh\b|\binternational\b|\bcurrent\s+affairs\b|\bwed\b|\bwednesday\b/,
+    thu: /\bscience\b|\bict\b|\bcomputer\b|বিজ্ঞান|\bthu\b|\bthursday\b/,
+  };
+  return reMap[dayKey] ? reMap[dayKey].test(hay) : true;
 }
 let activeRoutineWeek = null;
 function setRoutineWeek(w) {
@@ -1769,7 +1827,7 @@ function renderWeeklyRoutineCard() {
       { d: 3, name: "WED • GK", subj: "Bangladesh Affairs", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
       { d: 4, name: "THU • SCIENCE & IT", subj: "General Science", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
       { d: 5, name: "FRI • 9:00 AM MEGA", subj: "🏆 BCS Special Mega", meta: "50 MCQ FREE for All • PRO: +PDF", mega: true },
-      { d: 6, name: "SAT • SUBJECT FINAL", subj: "🎯 Full Bangla (সব টপিক একসাথে)", meta: "Grammar + Literature + Vocabulary • Full Subject Test", sat: true },
+      { d: 6, name: "SAT • SUBJECT FINAL", subj: "🎯 Full Bangla (সব টপিক একসাথে)", meta: "FREE: 25 MCQ • PRO: 50 + PDF", sat: true },
     ],
     2: [
       { d: 0, name: "SUN • BANGLA", subj: "Literature (সাহিত্য)", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
@@ -1778,7 +1836,7 @@ function renderWeeklyRoutineCard() {
       { d: 3, name: "WED • GK", subj: "International Affairs", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
       { d: 4, name: "THU • SCIENCE & IT", subj: "Computer & ICT", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
       { d: 5, name: "FRI • 9:00 AM MEGA", subj: "🏆 Bank Job Special", meta: "50 MCQ FREE for All • PRO: +PDF", mega: true },
-      { d: 6, name: "SAT • SUBJECT FINAL", subj: "🎯 Full English (সব টপিক একসাথে)", meta: "Grammar + Vocabulary + Literature • Full Subject Test", sat: true },
+      { d: 6, name: "SAT • SUBJECT FINAL", subj: "🎯 Full English (সব টপিক একসাথে)", meta: "FREE: 25 MCQ • PRO: 50 + PDF", sat: true },
     ],
     3: [
       { d: 0, name: "SUN • BANGLA", subj: "Vocabulary (শব্দার্থ)", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
@@ -1787,7 +1845,7 @@ function renderWeeklyRoutineCard() {
       { d: 3, name: "WED • GK", subj: "Current Affairs", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
       { d: 4, name: "THU • SCIENCE & IT", subj: "Everyday Science", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
       { d: 5, name: "FRI • 9:00 AM MEGA", subj: "🏆 Primary & NTRCA", meta: "50 MCQ FREE for All • PRO: +PDF", mega: true },
-      { d: 6, name: "SAT • SUBJECT FINAL", subj: "🎯 Full Math (সব টপিক একসাথে)", meta: "Arithmetic + Algebra + Geometry + Mental Ability", sat: true },
+      { d: 6, name: "SAT • SUBJECT FINAL", subj: "🎯 Full Math (সব টপিক একসাথে)", meta: "FREE: 25 MCQ • PRO: 50 + PDF", sat: true },
     ],
     4: [
       { d: 0, name: "SUN • BANGLA", subj: "Full Bangla Mix", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
@@ -1796,7 +1854,7 @@ function renderWeeklyRoutineCard() {
       { d: 3, name: "WED • GK", subj: "Full GK Mix", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
       { d: 4, name: "THU • SCIENCE & IT", subj: "Full Science & IT Mix", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
       { d: 5, name: "FRI • 9:00 AM MEGA", subj: "🏆 All Job Prep Mega", meta: "50 MCQ FREE for All • PRO: +PDF", mega: true },
-      { d: 6, name: "SAT • SUBJECT FINAL", subj: "🎯 Full GK + Science & IT", meta: "BD + International + Current + Science + ICT", sat: true },
+      { d: 6, name: "SAT • SUBJECT FINAL", subj: "🎯 Full GK + Science & IT", meta: "FREE: 25 MCQ • PRO: 50 + PDF", sat: true },
     ],
   };
   const rows = schedules[w] || schedules[1];
@@ -1811,8 +1869,12 @@ function renderWeeklyRoutineCard() {
       </div>
       <div class="routine-weeks">${weekBtns}</div>
       <div class="routine-grid">
-        ${rows.map(r => `
-          <div class="rt-day ${r.d === bdDay ? 'today' : ''} ${r.mega ? 'mega-day' : ''} ${r.sat ? 'sat-day' : ''}">
+        ${rows.map(r => {
+          const dKeys = ["sun","mon","tue","wed","thu","fri","sat"];
+          const dk = dKeys[r.d];
+          const sel = activeRmDayKey === dk ? "selected" : "";
+          return `
+          <div class="rt-day ${r.d === bdDay ? 'today' : ''} ${r.mega ? 'mega-day' : ''} ${r.sat ? 'sat-day' : ''} ${sel}" role="button" tabindex="0" onclick="selectRoutineDay('${dk}','${r.name.replace(/'/g,"")}')" title="Click to filter exams for this day">
             <div class="rt-top">
               <span class="rt-name">${r.name}</span>
               ${r.d === bdDay ? '<span class="rt-today">TODAY</span>' : ''}
@@ -1820,7 +1882,7 @@ function renderWeeklyRoutineCard() {
             <div class="rt-subj">${r.subj}</div>
             <div class="rt-meta">${r.meta}</div>
           </div>
-        `).join("")}
+        `; }).join("")}
       </div>
       <div class="rt-foot">
         <span><strong>3-Layer System:</strong></span>
@@ -1842,7 +1904,7 @@ function renderExamCardHTML(e, pro) {
       <div>
         <div>
           <span class="badge">${esc(e.category)}</span>
-          ${isRoutineExam(e) ? `<span class="badge routine">📅 ROUTINE</span>` : (mega ? `<span class="badge mega">🏆 MEGA</span>` : ``)}
+          ${isFinalExam(e) ? `<span class="badge final">🎯 FINAL</span>` : (isRoutineExam(e) ? `<span class="badge routine">📅 ROUTINE</span>` : (mega ? `<span class="badge mega">🏆 MEGA</span>` : ``))}
           ${e.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
           <span class="badge red">-${e.negative_mark}</span>
           ${getCompletedMap()[e.id] != null ? `<span class="badge green">✓ Completed • Score: ${getCompletedMap()[e.id]}</span>` : ``}
@@ -1879,18 +1941,32 @@ function renderMegaCardHTML(e, pro, isLive) {
   const doneScore = doneMap[e.id];
   const isDone = doneScore != null;
   const qc = e.q_count != null ? `${e.q_count} Qs • ` : "";
+  const isFin = isFinalExam(e);
+  const isRout = isRoutineExam(e);
+  const isMega = isTrueMegaExam(e);
+  const typeBadge = isLive
+    ? `<span class="badge" style="background:#DC2626;color:#fff;">🔴 LIVE NOW</span>`
+    : (isFin
+        ? `<span class="badge final">🎯 FINAL</span>`
+        : (isRout
+            ? `<span class="badge routine">📅 ROUTINE</span>`
+            : `<span class="badge">Archive</span>`));
+  const catLabel = esc(e.category || (isMega ? "ALL JOBS" : "ROUTINE"));
+  const borderStyle = isLive
+    ? "border:2px solid #7C3AED;box-shadow:0 6px 20px rgba(124,58,237,0.14);"
+    : (isFin ? "border-left:4px solid #0F766E;" : (isRout ? "border-left:4px solid #6D28D9;" : ""));
   return `
-    <div class="exam-item mega-card" style="${isLive ? 'border:2px solid #7C3AED;box-shadow:0 6px 20px rgba(124,58,237,0.14);' : ''}">
+    <div class="exam-item mega-card" style="${borderStyle}">
       <div>
         <div>
-          ${isLive ? `<span class="badge" style="background:#DC2626;color:#fff;">🔴 LIVE NOW</span>` : `<span class="badge">Archive</span>`}
-          <span class="badge" style="background:#EDE9FE;color:#5B21B6;">ALL JOBS</span>
+          ${typeBadge}
+          <span class="badge" style="background:#EDE9FE;color:#5B21B6;">${catLabel}</span>
           ${e.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
           <span class="badge red">-${e.negative_mark}</span>
           ${isDone ? `<span class="badge green">✓ Completed • Score: ${doneScore}</span>` : ``}
         </div>
         <div class="exam-title">${esc(e.title)}</div>
-        <div class="exam-meta">${qc}${e.duration_minutes} min &bull; ${(Number(e.total_attempts || 0) >= 20) ? `👥 ${e.total_attempts} attempted` : `✨ Open Now`}${!isDone ? ' &bull; 1 official ranking attempt' : ''}</div>
+        <div class="exam-meta">${qc}${e.duration_minutes} min &bull; ${(Number(e.total_attempts || 0) >= 20) ? `👥 ${e.total_attempts} attempted` : `✨ Open Now`}${(!isDone && isMega) ? ' &bull; 1 official ranking attempt' : ''}</div>
       </div>
       <div class="row">
         <button class="btn ghost sm" onclick="viewBoard('${e.id}','${escAttr(e.title)}')">Ranking</button>
@@ -1944,45 +2020,91 @@ function startMegaCountdownTimer() {
 function renderMegaExams() {
   const box = document.getElementById("megaExamList");
   if (!box) return;
-  const upcoming = (state.upcomingExams || []).filter(isMegaExam);
-  const megas = state.exams.filter(isMegaExam);
-  let html = "";
+  const pro = isProActive();
+  const allUpcoming = (state.upcomingExams || []).filter(isMegaExam);
+  const allPublished = (Array.isArray(state.exams) ? state.exams : []).filter(isMegaExam);
+
+  const byType = (e) => {
+    if (activeRmType === "routine") return isRoutineExam(e);
+    if (activeRmType === "final") return isFinalExam(e);
+    if (activeRmType === "mega") return isTrueMegaExam(e);
+    return true;
+  };
+  const upcoming = allUpcoming.filter(e => byType(e) && matchesDayFilter(e, activeRmDayKey));
+  const published = allPublished.filter(e => byType(e) && matchesDayFilter(e, activeRmDayKey));
+
+  const cntRoutine = allPublished.filter(isRoutineExam).length;
+  const cntFinal = allPublished.filter(isFinalExam).length;
+  const cntMega = allPublished.filter(isTrueMegaExam).length;
+
+  let html = `
+    <div class="rm-filters">
+      <button type="button" class="rm-chip ${activeRmType === 'all' && !activeRmDayKey ? 'active' : ''}" onclick="setRmType('all')">All (${allPublished.length})</button>
+      <button type="button" class="rm-chip ${activeRmType === 'routine' ? 'active' : ''}" onclick="setRmType('routine')">📅 Routine (${cntRoutine})</button>
+      <button type="button" class="rm-chip ${activeRmType === 'final' ? 'active' : ''}" onclick="setRmType('final')">🎯 Subject Final (${cntFinal})</button>
+      <button type="button" class="rm-chip ${activeRmType === 'mega' ? 'active' : ''}" onclick="setRmType('mega')">🏆 Mega Exam (${cntMega})</button>
+      ${activeRmDayKey ? `<button type="button" class="rm-day-pill" onclick="setRmType('all')">Showing: ${esc(activeRmDayLabel)} ✕</button>` : ``}
+    </div>
+  `;
+
   if (upcoming.length) {
-    const nxt = upcoming[0];
-    const diff = new Date(nxt.publish_at).getTime() - Date.now();
-    html += `<div style="margin:4px 0 8px;font-size:13px;font-weight:800;color:#5B21B6;">⏰ UPCOMING SCHEDULED MEGA</div>`;
-    html += `
-      <div class="exam-item mega-card" style="border:2px dashed #8B5CF6;background:linear-gradient(135deg,#F5F3FF,#FFFFFF);">
-        <div>
+    html += `<div style="margin:8px 0 8px;font-size:13px;font-weight:800;color:#5B21B6;">⏰ UPCOMING SCHEDULED (${upcoming.length})</div>`;
+    html += upcoming.map(nxt => {
+      const diff = new Date(nxt.publish_at).getTime() - Date.now();
+      const tBadge = isFinalExam(nxt)
+        ? `<span class="badge final">🎯 FINAL</span>`
+        : (isRoutineExam(nxt) ? `<span class="badge routine">📅 ROUTINE</span>` : `<span class="badge mega">🏆 MEGA</span>`);
+      return `
+        <div class="exam-item mega-card" style="border:2px dashed #8B5CF6;background:linear-gradient(135deg,#F5F3FF,#FFFFFF);">
           <div>
-            <span class="badge mega">⏰ COMING SOON</span>
-            <span class="badge" style="background:#EDE9FE;color:#5B21B6;">ALL JOBS</span>
-            ${nxt.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
-            <span class="badge red">-${nxt.negative_mark}</span>
+            <div>
+              <span class="badge mega">⏰ COMING SOON</span>
+              ${tBadge}
+              <span class="badge" style="background:#EDE9FE;color:#5B21B6;">${esc(nxt.category || 'ALL JOBS')}</span>
+              ${nxt.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
+              <span class="badge red">-${nxt.negative_mark}</span>
+            </div>
+            <div class="exam-title">${esc(nxt.title)}</div>
+            <div class="exam-meta">${nxt.q_count != null ? `${nxt.q_count} Qs • ` : ""}${nxt.duration_minutes} min &bull; Opens ${esc(formatBDShort(nxt.publish_at))}</div>
           </div>
-          <div class="exam-title">${esc(nxt.title)}</div>
-          <div class="exam-meta">${nxt.q_count != null ? `${nxt.q_count} Qs • ` : ""}${nxt.duration_minutes} min &bull; Opens ${esc(formatBDShort(nxt.publish_at))}</div>
+          <div class="row" style="align-items:center;">
+            <span class="badge" style="background:#5B21B6;color:#fff;font-size:12.5px;padding:6px 12px;" data-mega-pub="${escAttr(nxt.publish_at)}">${formatCountdownText(diff)}</span>
+          </div>
         </div>
-        <div class="row" style="align-items:center;">
-          <span class="badge" style="background:#5B21B6;color:#fff;font-size:12.5px;padding:6px 12px;" data-mega-pub="${escAttr(nxt.publish_at)}">${formatCountdownText(diff)}</span>
-        </div>
-      </div>
-    `;
+      `;
+    }).join("");
   }
-  if (!megas.length && !upcoming.length) {
-    box.innerHTML = `<div class="card"><p class="sub" style="margin:0;">No Routine or Weekly Mega exams published yet. Check the 2027 schedule above or try a Model Test!</p></div>`;
+
+  if (!published.length && !upcoming.length) {
+    const label = activeRmDayKey ? activeRmDayLabel : (activeRmType === "all" ? "Routine & Mega" : activeRmType);
+    html += `<div class="card"><p class="sub" style="margin:0;">No <strong>${esc(label)}</strong> exams published yet. ${(activeRmDayKey || activeRmType !== 'all') ? '<button type="button" class="btn ghost sm" style="margin-left:8px;" onclick="setRmType(\'all\')">Show All Exams</button>' : 'Check the 2027 schedule above or try a Model Test!'}</p></div>`;
+    box.innerHTML = html;
     return;
   }
-  if (megas.length) {
-    const pro = isProActive();
-    const live = megas[0];
-    const past = megas.slice(1);
-    html += `<div style="margin:${upcoming.length ? '18px' : '4px'} 0 8px;font-size:13px;font-weight:800;color:#6D28D9;">THIS WEEK'S LIVE MEGA EXAM</div>`;
-    html += renderMegaCardHTML(live, pro, true);
-    if (past.length) {
-      html += `<div style="margin:18px 0 8px;font-size:13px;font-weight:800;color:var(--muted);">📁 Past Mega Archive (${past.length})</div>`;
-      html += past.map(e => renderMegaCardHTML(e, pro, false)).join("");
+
+  if (activeRmType === "all" && !activeRmDayKey) {
+    const megasOnly = published.filter(isTrueMegaExam);
+    const finalsOnly = published.filter(isFinalExam);
+    const routinesOnly = published.filter(isRoutineExam);
+    if (megasOnly.length) {
+      html += `<div style="margin:${upcoming.length ? '18px' : '6px'} 0 8px;font-size:13px;font-weight:800;color:#6D28D9;">🏆 WEEKLY MEGA EXAMS</div>`;
+      html += renderMegaCardHTML(megasOnly[0], pro, true);
+      if (megasOnly.length > 1) {
+        html += `<div style="margin:14px 0 8px;font-size:12.5px;font-weight:800;color:var(--muted);">📁 Past Mega Archive (${megasOnly.length - 1})</div>`;
+        html += megasOnly.slice(1).map(e => renderMegaCardHTML(e, pro, false)).join("");
+      }
     }
+    if (routinesOnly.length) {
+      html += `<div style="margin:18px 0 8px;font-size:13px;font-weight:800;color:#4C1D95;">📅 DAILY ROUTINE EXAMS (${routinesOnly.length})</div>`;
+      html += routinesOnly.map(e => renderMegaCardHTML(e, pro, false)).join("");
+    }
+    if (finalsOnly.length) {
+      html += `<div style="margin:18px 0 8px;font-size:13px;font-weight:800;color:#0F766E;">🎯 SUBJECT FINAL EXAMS (${finalsOnly.length})</div>`;
+      html += finalsOnly.map(e => renderMegaCardHTML(e, pro, false)).join("");
+    }
+  } else {
+    html += `<div style="margin:${upcoming.length ? '16px' : '6px'} 0 8px;font-size:13px;font-weight:800;color:#4C1D95;">MATCHING EXAMS (${published.length})</div>`;
+    html += published.map((e, i) => renderMegaCardHTML(e, pro, i === 0 && isTrueMegaExam(e))).join("");
   }
   box.innerHTML = html;
 }
