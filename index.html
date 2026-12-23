@@ -370,6 +370,24 @@
     .card { box-shadow: none !important; border: 1px solid #CBD5E1 !important; break-inside: avoid; }
     #resultView::before { content: "Orchid Exam Prep — Personal Scorecard"; display: block; font-size: 18px; font-weight: 800; margin-bottom: 10px; color: #311B7B; }
   }
+
+  .routine-card { background:#fff; border:1px solid #E5E7EB; border-radius:16px; padding:16px; margin:14px 0 16px; box-shadow:0 2px 10px rgba(30,27,75,.05); }
+  .routine-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .routine-head h3 { margin:0; font-size:15.5px; color:#1E1B4B; display:flex; align-items:center; gap:6px; }
+  .routine-pill { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:#EDE9FE; color:#5B21B6; }
+  .routine-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); gap:8px; }
+  .rt-day { border:1px solid #E5E7EB; border-radius:12px; padding:10px 11px; background:#F8FAFC; transition:border-color .15s; }
+  .rt-day.today { border:2px solid #6D28D9; background:#F5F3FF; }
+  .rt-day.mega-day { background:linear-gradient(135deg,#FFFBEB,#FDF2F8); border-color:#F59E0B; }
+  .rt-day.mega-day.today { border:2px solid #D97706; }
+  .rt-top { display:flex; align-items:center; justify-content:space-between; gap:4px; margin-bottom:4px; }
+  .rt-name { font-size:12px; font-weight:800; color:#4C1D95; }
+  .rt-today { font-size:10px; font-weight:800; background:#6D28D9; color:#fff; padding:1px 6px; border-radius:999px; }
+  .rt-subj { font-size:13px; font-weight:700; color:#0F172A; margin-bottom:3px; }
+  .rt-meta { font-size:11px; color:#475569; line-height:1.35; }
+  .rt-foot { margin-top:11px; padding-top:10px; border-top:1px dashed #CBD5E1; font-size:11.5px; color:#475569; display:flex; flex-wrap:wrap; gap:6px 14px; }
+  .badge.routine { background:#EDE9FE; color:#5B21B6; border:1px solid #C4B5FD; }
+
 </style>
 </head>
 <body>
@@ -496,7 +514,7 @@
 
     <div class="desk-tabs">
       <button class="desk-tab active" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
-      <button class="desk-tab" data-tab="mega" onclick="switchTab('mega')">🏆 Weekly Mega</button>
+      <button class="desk-tab" data-tab="mega" onclick="switchTab('mega')">📅 Routine &amp; Mega Exam</button>
       <button class="desk-tab" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
       <button class="desk-tab" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book (<span id="mbCountD">0</span>)</button>
       <button class="desk-tab" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks (<span id="bmCountD">0</span>)</button>
@@ -562,25 +580,26 @@
   <div id="megaView" class="hidden">
     <div class="desk-tabs">
       <button class="desk-tab" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
-      <button class="desk-tab active" data-tab="mega" onclick="switchTab('mega')">🏆 Weekly Mega</button>
+      <button class="desk-tab active" data-tab="mega" onclick="switchTab('mega')">📅 Routine &amp; Mega Exam</button>
       <button class="desk-tab" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
       <button class="desk-tab" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book</button>
       <button class="desk-tab" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks</button>
     </div>
     <div class="ready-card" style="background:linear-gradient(135deg,#311B7B 0%,#9D174D 100%);">
       <div class="ready-left">
-        <h1 style="margin:0;">🏆 Weekly Mega Exams</h1>
-        <p style="margin:4px 0 0;">Fresh hand-picked exams where everyone competes together on the same Live Merit Leaderboard.</p>
+        <h1 style="margin:0;">📅 Routine &amp; Mega Exams</h1>
+        <p style="margin:4px 0 0;">Daily subject-wise routine tests (Sun–Thu) &amp; Friday Weekly Mega Exam — all in one place.</p>
       </div>
     </div>
-    <div id="megaExamList"><div class="card"><p class="sub" style="margin:0;">Loading Weekly Mega exams...</p></div></div>
+    <div id="routine2027Box"></div>
+    <div id="megaExamList"><div class="card"><p class="sub" style="margin:0;">Loading Routine &amp; Mega exams...</p></div></div>
   </div>
 
   <!-- Custom Exam Builder View -->
   <div id="customView" class="hidden">
     <div class="desk-tabs">
       <button class="desk-tab" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
-      <button class="desk-tab" data-tab="mega" onclick="switchTab('mega')">🏆 Weekly Mega</button>
+      <button class="desk-tab" data-tab="mega" onclick="switchTab('mega')">📅 Routine &amp; Mega Exam</button>
       <button class="desk-tab active" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
       <button class="desk-tab" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book</button>
       <button class="desk-tab" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks</button>
@@ -642,7 +661,7 @@
   <div id="mistakesView" class="hidden">
     <div class="desk-tabs">
       <button class="desk-tab" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
-      <button class="desk-tab" data-tab="mega" onclick="switchTab('mega')">🏆 Weekly Mega</button>
+      <button class="desk-tab" data-tab="mega" onclick="switchTab('mega')">📅 Routine &amp; Mega Exam</button>
       <button class="desk-tab" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
       <button class="desk-tab active" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book</button>
       <button class="desk-tab" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks</button>
@@ -679,7 +698,7 @@
   <div id="bookmarksView" class="hidden">
     <div class="desk-tabs">
       <button class="desk-tab" data-tab="exams" onclick="switchTab('exams')">📝 Model Tests</button>
-      <button class="desk-tab" data-tab="mega" onclick="switchTab('mega')">🏆 Weekly Mega</button>
+      <button class="desk-tab" data-tab="mega" onclick="switchTab('mega')">📅 Routine &amp; Mega Exam</button>
       <button class="desk-tab" data-tab="custom" onclick="switchTab('custom')">⚡ Custom Exam</button>
       <button class="desk-tab" data-tab="mistakes" onclick="switchTab('mistakes')">📕 Mistake Book</button>
       <button class="desk-tab active" data-tab="bookmarks" onclick="switchTab('bookmarks')">⭐ Bookmarks</button>
@@ -808,7 +827,7 @@
 <!-- Mobile Bottom Navigation -->
 <nav id="bottomNav" class="bottom-nav">
   <button class="bnav-btn active" data-tab="exams" onclick="switchTab('exams')"><span class="ico">📝</span><span>Tests</span></button>
-  <button class="bnav-btn" data-tab="mega" onclick="switchTab('mega')"><span class="ico">🏆</span><span>Mega</span></button>
+  <button class="bnav-btn" data-tab="mega" onclick="switchTab('mega')"><span class="ico">📅</span><span>Routine</span></button>
   <button class="bnav-btn" data-tab="custom" onclick="switchTab('custom')"><span class="ico">⚡</span><span>Custom</span></button>
   <button class="bnav-btn" data-tab="mistakes" onclick="switchTab('mistakes')"><span class="ico">📕</span><span>Mistakes</span></button>
   <button class="bnav-btn" data-tab="bookmarks" onclick="switchTab('bookmarks')"><span class="ico">⭐</span><span>Saved</span></button>
@@ -1627,7 +1646,7 @@ function switchTab(tab) {
   document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   if (tab === "exams") { showOnly("homeView"); renderExams(); loadFreeExamCard(); renderMyHistory(); }
   else if (tab === "history") { showOnly("historyView"); renderFullHistory(); }
-  else if (tab === "mega") { showOnly("megaView"); renderMegaExams(); }
+  else if (tab === "mega") { showOnly("megaView"); renderWeeklyRoutineCard(); renderMegaExams(); }
   else if (tab === "custom") { showOnly("customView"); loadBankSummary(); }
   else if (tab === "mistakes") { showOnly("mistakesView"); renderSavedMistakes(); }
   else { showOnly("bookmarksView"); renderBookmarks(); }
@@ -1707,9 +1726,59 @@ async function loadExams() {
 }
 
 
+function isRoutineExam(e) {
+  const t = ((e && e.title) || "").toLowerCase();
+  return (t.includes("routine") || t.includes("daily")) && !t.includes("mega") && !t.includes("weekly");
+}
 function isMegaExam(e) {
   const t = ((e && e.title) || "").toLowerCase();
-  return t.includes("mega") || t.includes("weekly");
+  return t.includes("mega") || t.includes("weekly") || t.includes("routine") || t.includes("daily");
+}
+function renderWeeklyRoutineCard() {
+  const box = document.getElementById("routine2027Box");
+  if (!box) return;
+  let bdDay = new Date().getDay();
+  try {
+    const wd = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", weekday: "short" }).format(new Date());
+    const map = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    if (map[wd] != null) bdDay = map[wd];
+  } catch (_) {}
+  const rows = [
+    { d: 0, name: "SUN", subj: "Bangla", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+    { d: 1, name: "MON", subj: "English", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+    { d: 2, name: "TUE", subj: "Math", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+    { d: 3, name: "WED", subj: "GK", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+    { d: 4, name: "THU", subj: "Science & IT", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+    { d: 5, name: "FRI • 9:00 AM", subj: "🏆 Weekly Mega", meta: "50 MCQ FREE for All • PRO: +PDF", mega: true },
+    { d: 6, name: "SAT", subj: "Revision Day", meta: "Mistake Book & Custom Practice" },
+  ];
+  box.innerHTML = `
+    <div class="routine-card">
+      <div class="routine-head">
+        <h3>🗓️ 2027 Weekly Exam Routine</h3>
+        <span class="routine-pill">Starts 1 Jan 2027 • 9:00 AM BD</span>
+      </div>
+      <div class="routine-grid">
+        ${rows.map(r => `
+          <div class="rt-day ${r.d === bdDay ? 'today' : ''} ${r.mega ? 'mega-day' : ''}">
+            <div class="rt-top">
+              <span class="rt-name">${r.name}</span>
+              ${r.d === bdDay ? '<span class="rt-today">TODAY</span>' : ''}
+            </div>
+            <div class="rt-subj">${r.subj}</div>
+            <div class="rt-meta">${r.meta}</div>
+          </div>
+        `).join("")}
+      </div>
+      <div class="rt-foot">
+        <span><strong>Monthly Friday Mega:</strong></span>
+        <span>1st Fri: BCS Special</span>
+        <span>2nd Fri: Bank Special</span>
+        <span>3rd Fri: Primary &amp; NTRCA</span>
+        <span>4th Fri: All Job Prep</span>
+      </div>
+    </div>
+  `;
 }
 function renderExamCardHTML(e, pro) {
   const locked = !!e.is_premium && !pro;
@@ -1720,7 +1789,7 @@ function renderExamCardHTML(e, pro) {
       <div>
         <div>
           <span class="badge">${esc(e.category)}</span>
-          ${mega ? `<span class="badge mega">🏆 MEGA</span>` : ``}
+          ${isRoutineExam(e) ? `<span class="badge routine">📅 ROUTINE</span>` : (mega ? `<span class="badge mega">🏆 MEGA</span>` : ``)}
           ${e.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
           <span class="badge red">-${e.negative_mark}</span>
           ${getCompletedMap()[e.id] != null ? `<span class="badge green">✓ Completed • Score: ${getCompletedMap()[e.id]}</span>` : ``}
@@ -1848,7 +1917,7 @@ function renderMegaExams() {
     `;
   }
   if (!megas.length && !upcoming.length) {
-    box.innerHTML = `<div class="card"><p class="sub" style="margin:0;">No Weekly Mega exams published yet. Check back soon or try a Model Test!</p></div>`;
+    box.innerHTML = `<div class="card"><p class="sub" style="margin:0;">No Routine or Weekly Mega exams published yet. Check the 2027 schedule above or try a Model Test!</p></div>`;
     return;
   }
   if (megas.length) {
@@ -1928,7 +1997,7 @@ function requestStartExam(examId) {
   if (ex && isMegaExam(ex) && !state.profile) {
     openAuthModal();
     document.getElementById("authMsg").className = "sub";
-    document.getElementById("authMsg").textContent = "Please sign in first to join Weekly Mega exams & ranking.";
+    document.getElementById("authMsg").textContent = "Please sign in first to join Routine & Weekly Mega exams.";
     return;
   }
   const savedName = (state.profile && state.profile.full_name) || (function(){try{return localStorage.getItem(LS_NAME)||""}catch(e){return ""}})();
