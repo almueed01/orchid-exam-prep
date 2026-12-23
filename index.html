@@ -405,6 +405,17 @@
   .rm-day-pill { font-size:11.5px; font-weight:700; background:#ECFDF5; color:#065F46; border:1px solid #6EE7B7; padding:5px 10px; border-radius:999px; cursor:pointer; }
   .badge.final { background:#CCFBF1; color:#0F766E; border:1px solid #5EEAD4; }
 
+
+  .rm-more-btn { width:100%; border:1px solid #DDD6FE; background:#F5F3FF; color:#4C1D95; font-size:12.5px; font-weight:700; padding:9px 14px; border-radius:10px; cursor:pointer; margin:6px 0 8px; display:flex; align-items:center; justify-content:space-between; transition:all .15s; }
+  .rm-more-btn:hover { background:#EDE9FE; }
+  .rm-sched-list { background:#fff; border:1px solid #E2E8F0; border-radius:12px; overflow:hidden; margin-bottom:10px; }
+  .rm-sched-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 13px; border-bottom:1px solid #F1F5F9; flex-wrap:wrap; }
+  .rm-sched-row:last-child { border-bottom:none; }
+  .rm-sched-left { min-width:0; flex:1 1 220px; }
+  .rm-sched-title { font-size:13.2px; font-weight:700; color:#0F172A; margin:2px 0; }
+  .rm-sched-meta { font-size:11.3px; color:#64748B; }
+  .rm-sched-cd { background:#4C1D95; color:#fff; font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:999px; white-space:nowrap; }
+
 </style>
 </head>
 <body>
@@ -1743,24 +1754,36 @@ async function loadExams() {
 }
 
 
+function cleanRmTitle(title) {
+  const s = String(title || "").trim();
+  if (/\b(subject\s+final|sat\s+final|full\s+subject|routine|daily)\b/i.test(s)) {
+    return s.replace(/^weekly\s+mega\s*[-—:]\s*/i, "").trim();
+  }
+  return s;
+}
 function isFinalExam(e) {
   const t = ((e && e.title) || "").toLowerCase();
   return /\bsubject\s+final\b|\bsat\s+final\b|\bfull\s+subject\b/.test(t);
 }
 function isRoutineExam(e) {
   const t = ((e && e.title) || "").toLowerCase();
-  return (/\broutine\b|\bdaily\b/.test(t)) && !isFinalExam(e) && !(/\bmega\b|\bweekly\b/.test(t));
+  return (/\broutine\b|\bdaily\b/.test(t)) && !isFinalExam(e);
 }
 function isTrueMegaExam(e) {
   const t = ((e && e.title) || "").toLowerCase();
-  return (/\bmega\b|\bweekly\b/.test(t)) && !isFinalExam(e);
+  return (/\bmega\b|\bweekly\b/.test(t)) && !isFinalExam(e) && !isRoutineExam(e);
 }
 function isMegaExam(e) {
   return isTrueMegaExam(e) || isRoutineExam(e) || isFinalExam(e);
 }
 let activeRmType = "all"; // all | routine | final | mega
-let activeRmDayKey = null; // null | sun | mon | tue | wed | thu | fri | sat
+let activeRmDayKey = null;
 let activeRmDayLabel = "";
+let showAllUpcomingRm = false;
+function toggleAllUpcomingRm() {
+  showAllUpcomingRm = !showAllUpcomingRm;
+  renderMegaExams();
+}
 function setRmType(t) {
   activeRmType = t;
   activeRmDayKey = null;
@@ -1786,9 +1809,8 @@ function matchesDayFilter(e, dayKey) {
   if (!dayKey) return true;
   if (dayKey === "fri") return isTrueMegaExam(e);
   if (dayKey === "sat") return isFinalExam(e);
-  // Sun–Thu strictly show Routine/Daily subject tests (never hijacked by Sat Subject Final)
   if (isFinalExam(e) || isTrueMegaExam(e)) return false;
-  const hay = (((e && e.title) || "") + " " + ((e && e.category) || "")).toLowerCase();
+  const hay = (cleanRmTitle((e && e.title) || "") + " " + ((e && e.category) || "")).toLowerCase();
   const reMap = {
     sun: /\bbangla\b|বাংলা|\bsun\b|\bsunday\b/,
     mon: /\benglish\b|ইংরেজি|\bmon\b|\bmonday\b/,
@@ -1909,7 +1931,7 @@ function renderExamCardHTML(e, pro) {
           <span class="badge red">-${e.negative_mark}</span>
           ${getCompletedMap()[e.id] != null ? `<span class="badge green">✓ Completed • Score: ${getCompletedMap()[e.id]}</span>` : ``}
         </div>
-        <div class="exam-title">${esc(e.title)}</div>
+        <div class="exam-title">${esc(cleanRmTitle(e.title))}</div>
         <div class="exam-meta">${qc}${e.duration_minutes} min &bull; ${(Number(e.total_attempts || 0) >= 20) ? `👥 ${e.total_attempts} attempted` : `✨ Open Now`}</div>
       </div>
       <div class="row">
@@ -1965,7 +1987,7 @@ function renderMegaCardHTML(e, pro, isLive) {
           <span class="badge red">-${e.negative_mark}</span>
           ${isDone ? `<span class="badge green">✓ Completed • Score: ${doneScore}</span>` : ``}
         </div>
-        <div class="exam-title">${esc(e.title)}</div>
+        <div class="exam-title">${esc(cleanRmTitle(e.title))}</div>
         <div class="exam-meta">${qc}${e.duration_minutes} min &bull; ${(Number(e.total_attempts || 0) >= 20) ? `👥 ${e.total_attempts} attempted` : `✨ Open Now`}${(!isDone && isMega) ? ' &bull; 1 official ranking attempt' : ''}</div>
       </div>
       <div class="row">
@@ -2023,6 +2045,7 @@ function renderMegaExams() {
   const pro = isProActive();
   const allUpcoming = (state.upcomingExams || []).filter(isMegaExam);
   const allPublished = (Array.isArray(state.exams) ? state.exams : []).filter(isMegaExam);
+  const allCombined = allUpcoming.concat(allPublished);
 
   const byType = (e) => {
     if (activeRmType === "routine") return isRoutineExam(e);
@@ -2033,13 +2056,13 @@ function renderMegaExams() {
   const upcoming = allUpcoming.filter(e => byType(e) && matchesDayFilter(e, activeRmDayKey));
   const published = allPublished.filter(e => byType(e) && matchesDayFilter(e, activeRmDayKey));
 
-  const cntRoutine = allPublished.filter(isRoutineExam).length;
-  const cntFinal = allPublished.filter(isFinalExam).length;
-  const cntMega = allPublished.filter(isTrueMegaExam).length;
+  const cntRoutine = allCombined.filter(isRoutineExam).length;
+  const cntFinal = allCombined.filter(isFinalExam).length;
+  const cntMega = allCombined.filter(isTrueMegaExam).length;
 
   let html = `
     <div class="rm-filters">
-      <button type="button" class="rm-chip ${activeRmType === 'all' && !activeRmDayKey ? 'active' : ''}" onclick="setRmType('all')">All (${allPublished.length})</button>
+      <button type="button" class="rm-chip ${activeRmType === 'all' && !activeRmDayKey ? 'active' : ''}" onclick="setRmType('all')">All (${allCombined.length})</button>
       <button type="button" class="rm-chip ${activeRmType === 'routine' ? 'active' : ''}" onclick="setRmType('routine')">📅 Routine (${cntRoutine})</button>
       <button type="button" class="rm-chip ${activeRmType === 'final' ? 'active' : ''}" onclick="setRmType('final')">🎯 Subject Final (${cntFinal})</button>
       <button type="button" class="rm-chip ${activeRmType === 'mega' ? 'active' : ''}" onclick="setRmType('mega')">🏆 Mega Exam (${cntMega})</button>
@@ -2048,31 +2071,64 @@ function renderMegaExams() {
   `;
 
   if (upcoming.length) {
-    html += `<div style="margin:8px 0 8px;font-size:13px;font-weight:800;color:#5B21B6;">⏰ UPCOMING SCHEDULED (${upcoming.length})</div>`;
-    html += upcoming.map(nxt => {
-      const diff = new Date(nxt.publish_at).getTime() - Date.now();
-      const tBadge = isFinalExam(nxt)
-        ? `<span class="badge final">🎯 FINAL</span>`
-        : (isRoutineExam(nxt) ? `<span class="badge routine">📅 ROUTINE</span>` : `<span class="badge mega">🏆 MEGA</span>`);
-      return `
-        <div class="exam-item mega-card" style="border:2px dashed #8B5CF6;background:linear-gradient(135deg,#F5F3FF,#FFFFFF);">
+    const nxt = upcoming[0];
+    const rest = upcoming.slice(1);
+    const diff = new Date(nxt.publish_at).getTime() - Date.now();
+    const nxtBadge = isFinalExam(nxt)
+      ? `<span class="badge final">🎯 FINAL</span>`
+      : (isRoutineExam(nxt) ? `<span class="badge routine">📅 ROUTINE</span>` : `<span class="badge mega">🏆 MEGA</span>`);
+
+    html += `<div style="margin:8px 0 8px;font-size:13px;font-weight:800;color:#5B21B6;">⏰ NEXT UP</div>`;
+    html += `
+      <div class="exam-item mega-card" style="border:2px dashed #8B5CF6;background:linear-gradient(135deg,#F5F3FF,#FFFFFF);">
+        <div>
           <div>
-            <div>
-              <span class="badge mega">⏰ COMING SOON</span>
-              ${tBadge}
-              <span class="badge" style="background:#EDE9FE;color:#5B21B6;">${esc(nxt.category || 'ALL JOBS')}</span>
-              ${nxt.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
-              <span class="badge red">-${nxt.negative_mark}</span>
-            </div>
-            <div class="exam-title">${esc(nxt.title)}</div>
-            <div class="exam-meta">${nxt.q_count != null ? `${nxt.q_count} Qs • ` : ""}${nxt.duration_minutes} min &bull; Opens ${esc(formatBDShort(nxt.publish_at))}</div>
+            <span class="badge mega">⏰ COMING SOON</span>
+            ${nxtBadge}
+            <span class="badge" style="background:#EDE9FE;color:#5B21B6;">${esc(nxt.category || 'ALL JOBS')}</span>
+            ${nxt.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
+            <span class="badge red">-${nxt.negative_mark}</span>
           </div>
-          <div class="row" style="align-items:center;">
-            <span class="badge" style="background:#5B21B6;color:#fff;font-size:12.5px;padding:6px 12px;" data-mega-pub="${escAttr(nxt.publish_at)}">${formatCountdownText(diff)}</span>
-          </div>
+          <div class="exam-title">${esc(cleanRmTitle(nxt.title))}</div>
+          <div class="exam-meta">${nxt.q_count != null ? `${nxt.q_count} Qs • ` : ""}${nxt.duration_minutes} min &bull; Opens ${esc(formatBDShort(nxt.publish_at))}</div>
         </div>
-      `;
-    }).join("");
+        <div class="row" style="align-items:center;">
+          <span class="badge" style="background:#5B21B6;color:#fff;font-size:12.5px;padding:6px 12px;" data-mega-pub="${escAttr(nxt.publish_at)}">${formatCountdownText(diff)}</span>
+        </div>
+      </div>
+    `;
+
+    const autoExpand = activeRmType !== "all" || !!activeRmDayKey;
+    if (rest.length) {
+      if (!autoExpand) {
+        html += `<button type="button" class="rm-more-btn" onclick="toggleAllUpcomingRm()">
+          <span>${showAllUpcomingRm ? '▾ Hide Upcoming Schedule' : `▸ Show ${rest.length} More Scheduled Exam${rest.length > 1 ? 's' : ''}`}</span>
+          <span style="font-size:11px;opacity:.8;">Next: ${esc(formatBDShort(rest[0].publish_at))}</span>
+        </button>`;
+      }
+      if (autoExpand || showAllUpcomingRm) {
+        html += `<div class="rm-sched-list">` + rest.map(item => {
+          const idiff = new Date(item.publish_at).getTime() - Date.now();
+          const ibadge = isFinalExam(item)
+            ? `<span class="badge final">🎯 FINAL</span>`
+            : (isRoutineExam(item) ? `<span class="badge routine">📅 ROUTINE</span>` : `<span class="badge mega">🏆 MEGA</span>`);
+          return `
+            <div class="rm-sched-row">
+              <div class="rm-sched-left">
+                <div>
+                  ${ibadge}
+                  <span class="badge" style="background:#F1F5F9;color:#334155;">${esc(item.category || 'ALL')}</span>
+                  ${item.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
+                </div>
+                <div class="rm-sched-title">${esc(cleanRmTitle(item.title))}</div>
+                <div class="rm-sched-meta">${item.q_count != null ? `${item.q_count} Qs • ` : ""}${item.duration_minutes} min &bull; Opens ${esc(formatBDShort(item.publish_at))}</div>
+              </div>
+              <span class="rm-sched-cd" data-mega-pub="${escAttr(item.publish_at)}">${formatCountdownText(idiff)}</span>
+            </div>
+          `;
+        }).join("") + `</div>`;
+      }
+    }
   }
 
   if (!published.length && !upcoming.length) {
@@ -2102,8 +2158,8 @@ function renderMegaExams() {
       html += `<div style="margin:18px 0 8px;font-size:13px;font-weight:800;color:#0F766E;">🎯 SUBJECT FINAL EXAMS (${finalsOnly.length})</div>`;
       html += finalsOnly.map(e => renderMegaCardHTML(e, pro, false)).join("");
     }
-  } else {
-    html += `<div style="margin:${upcoming.length ? '16px' : '6px'} 0 8px;font-size:13px;font-weight:800;color:#4C1D95;">MATCHING EXAMS (${published.length})</div>`;
+  } else if (published.length) {
+    html += `<div style="margin:${upcoming.length ? '16px' : '6px'} 0 8px;font-size:13px;font-weight:800;color:#4C1D95;">LIVE / PUBLISHED (${published.length})</div>`;
     html += published.map((e, i) => renderMegaCardHTML(e, pro, i === 0 && isTrueMegaExam(e))).join("");
   }
   box.innerHTML = html;
@@ -2149,7 +2205,7 @@ function renderExams() {
             ${e.is_premium ? `<span class="badge gold">★ PRO</span>` : `<span class="badge green">FREE</span>`}
             <span class="badge red">-${e.negative_mark}</span>
           </div>
-          <div class="exam-title">${esc(e.title)}</div>
+          <div class="exam-title">${esc(cleanRmTitle(e.title))}</div>
           <div class="exam-meta">${qc}${e.duration_minutes} min &bull; ${(Number(e.total_attempts || 0) >= 20) ? `👥 ${e.total_attempts} attempted` : `✨ Open Now`}</div>
         </div>
         <div class="row">
