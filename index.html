@@ -375,7 +375,13 @@
   .routine-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
   .routine-head h3 { margin:0; font-size:15.5px; color:#1E1B4B; display:flex; align-items:center; gap:6px; }
   .routine-pill { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:#EDE9FE; color:#5B21B6; }
-  .routine-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); gap:8px; }
+  .routine-weeks { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .rw-btn { border:1px solid #DDD6FE; background:#F5F3FF; color:#4C1D95; font-size:11.5px; font-weight:700; padding:5px 11px; border-radius:999px; cursor:pointer; transition:all .15s; }
+  .rw-btn.active { background:#5B21B6; color:#fff; border-color:#5B21B6; }
+  .routine-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; }
+  @media (max-width:720px){ .routine-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+  .rt-day.sat-day { background:#F5F3FF; border-color:#C4B5FD; grid-column:span 2; }
+  @media (max-width:720px){ .rt-day.sat-day { grid-column:span 2; } }
   .rt-day { border:1px solid #E5E7EB; border-radius:12px; padding:10px 11px; background:#F8FAFC; transition:border-color .15s; }
   .rt-day.today { border:2px solid #6D28D9; background:#F5F3FF; }
   .rt-day.mega-day { background:linear-gradient(135deg,#FFFBEB,#FDF2F8); border-color:#F59E0B; }
@@ -1734,33 +1740,79 @@ function isMegaExam(e) {
   const t = ((e && e.title) || "").toLowerCase();
   return t.includes("mega") || t.includes("weekly") || t.includes("routine") || t.includes("daily");
 }
+let activeRoutineWeek = null;
+function setRoutineWeek(w) {
+  activeRoutineWeek = w;
+  renderWeeklyRoutineCard();
+}
 function renderWeeklyRoutineCard() {
   const box = document.getElementById("routine2027Box");
   if (!box) return;
   let bdDay = new Date().getDay();
+  let bdDate = new Date().getDate();
   try {
     const wd = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", weekday: "short" }).format(new Date());
     const map = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
     if (map[wd] != null) bdDay = map[wd];
+    const dm = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", day: "numeric" }).format(new Date());
+    if (Number(dm)) bdDate = Number(dm);
   } catch (_) {}
-  const rows = [
-    { d: 0, name: "SUN", subj: "Bangla", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
-    { d: 1, name: "MON", subj: "English", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
-    { d: 2, name: "TUE", subj: "Math", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
-    { d: 3, name: "WED", subj: "GK", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
-    { d: 4, name: "THU", subj: "Science & IT", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
-    { d: 5, name: "FRI • 9:00 AM", subj: "🏆 Weekly Mega", meta: "50 MCQ FREE for All • PRO: +PDF", mega: true },
-    { d: 6, name: "SAT", subj: "Revision Day", meta: "Mistake Book & Custom Practice" },
-  ];
+  if (activeRoutineWeek == null) {
+    activeRoutineWeek = Math.min(4, Math.max(1, Math.ceil(bdDate / 7)));
+  }
+  const w = activeRoutineWeek;
+  const schedules = {
+    1: [
+      { d: 0, name: "SUN • BANGLA", subj: "Grammar (ব্যাকরণ)", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 1, name: "MON • ENGLISH", subj: "Grammar", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 2, name: "TUE • MATH", subj: "Arithmetic (পাটিগণিত)", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 3, name: "WED • GK", subj: "Bangladesh Affairs", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 4, name: "THU • SCIENCE & IT", subj: "General Science", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 5, name: "FRI • 9:00 AM MEGA", subj: "🏆 BCS Special Mega", meta: "50 MCQ FREE for All • PRO: +PDF", mega: true },
+      { d: 6, name: "SAT • SUBJECT FINAL", subj: "🎯 Full Bangla (সব টপিক একসাথে)", meta: "Grammar + Literature + Vocabulary • Full Subject Test", sat: true },
+    ],
+    2: [
+      { d: 0, name: "SUN • BANGLA", subj: "Literature (সাহিত্য)", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 1, name: "MON • ENGLISH", subj: "Vocabulary", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 2, name: "TUE • MATH", subj: "Algebra (বীজগণিত)", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 3, name: "WED • GK", subj: "International Affairs", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 4, name: "THU • SCIENCE & IT", subj: "Computer & ICT", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 5, name: "FRI • 9:00 AM MEGA", subj: "🏆 Bank Job Special", meta: "50 MCQ FREE for All • PRO: +PDF", mega: true },
+      { d: 6, name: "SAT • SUBJECT FINAL", subj: "🎯 Full English (সব টপিক একসাথে)", meta: "Grammar + Vocabulary + Literature • Full Subject Test", sat: true },
+    ],
+    3: [
+      { d: 0, name: "SUN • BANGLA", subj: "Vocabulary (শব্দার্থ)", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 1, name: "MON • ENGLISH", subj: "Literature", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 2, name: "TUE • MATH", subj: "Geometry (জ্যামিতি)", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 3, name: "WED • GK", subj: "Current Affairs", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 4, name: "THU • SCIENCE & IT", subj: "Everyday Science", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 5, name: "FRI • 9:00 AM MEGA", subj: "🏆 Primary & NTRCA", meta: "50 MCQ FREE for All • PRO: +PDF", mega: true },
+      { d: 6, name: "SAT • SUBJECT FINAL", subj: "🎯 Full Math (সব টপিক একসাথে)", meta: "Arithmetic + Algebra + Geometry + Mental Ability", sat: true },
+    ],
+    4: [
+      { d: 0, name: "SUN • BANGLA", subj: "Full Bangla Mix", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 1, name: "MON • ENGLISH", subj: "Full English Mix", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 2, name: "TUE • MATH", subj: "Mental Ability & Mix", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 3, name: "WED • GK", subj: "Full GK Mix", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 4, name: "THU • SCIENCE & IT", subj: "Full Science & IT Mix", meta: "FREE: 20 MCQ • PRO: 50 + PDF" },
+      { d: 5, name: "FRI • 9:00 AM MEGA", subj: "🏆 All Job Prep Mega", meta: "50 MCQ FREE for All • PRO: +PDF", mega: true },
+      { d: 6, name: "SAT • SUBJECT FINAL", subj: "🎯 Full GK + Science & IT", meta: "BD + International + Current + Science + ICT", sat: true },
+    ],
+  };
+  const rows = schedules[w] || schedules[1];
+  const weekBtns = [1, 2, 3, 4].map(n =>
+    `<button type="button" class="rw-btn ${n === w ? 'active' : ''}" onclick="setRoutineWeek(${n})">Week ${n}</button>`
+  ).join("");
   box.innerHTML = `
     <div class="routine-card">
       <div class="routine-head">
-        <h3>🗓️ 2027 Weekly Exam Routine</h3>
+        <h3>🗓️ 2027 Monthly Exam Routine</h3>
         <span class="routine-pill">Starts 1 Jan 2027 • 9:00 AM BD</span>
       </div>
+      <div class="routine-weeks">${weekBtns}</div>
       <div class="routine-grid">
         ${rows.map(r => `
-          <div class="rt-day ${r.d === bdDay ? 'today' : ''} ${r.mega ? 'mega-day' : ''}">
+          <div class="rt-day ${r.d === bdDay ? 'today' : ''} ${r.mega ? 'mega-day' : ''} ${r.sat ? 'sat-day' : ''}">
             <div class="rt-top">
               <span class="rt-name">${r.name}</span>
               ${r.d === bdDay ? '<span class="rt-today">TODAY</span>' : ''}
@@ -1771,11 +1823,12 @@ function renderWeeklyRoutineCard() {
         `).join("")}
       </div>
       <div class="rt-foot">
-        <span><strong>Monthly Friday Mega:</strong></span>
-        <span>1st Fri: BCS Special</span>
-        <span>2nd Fri: Bank Special</span>
-        <span>3rd Fri: Primary &amp; NTRCA</span>
-        <span>4th Fri: All Job Prep</span>
+        <span><strong>3-Layer System:</strong></span>
+        <span>Sun–Thu: Sub-topic Prep</span>
+        <span>•</span>
+        <span>Fri 9 AM: Job Mega (50 MCQ FREE)</span>
+        <span>•</span>
+        <span>Sat: Full Subject Final</span>
       </div>
     </div>
   `;
