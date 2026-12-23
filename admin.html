@@ -108,6 +108,11 @@
   .dup-box.clean { border-color: #10B981; background: #ECFDF5; color: #065F46; }
   .dup-list { max-height: 210px; overflow-y: auto; margin: 8px 0 0; padding-left: 18px; }
   .dup-list li { margin-bottom: 5px; font-size: 12.5px; }
+  .kpi-card { cursor: pointer; transition: transform .12s, box-shadow .12s; }
+  .kpi-card:hover { transform: translateY(-1px); }
+  .kpi-card.kpi-active { box-shadow: 0 0 0 2.5px #5324B8; }
+  .stu-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  .stu-pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12.5px; color: #64748B; }
 </style>
 </head>
 <body>
@@ -412,10 +417,10 @@
       </div>
 
       <div id="proKpiGrid" class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-num" id="kpiTotal">—</div><div class="kpi-lbl">Total Users</div></div>
-        <div class="kpi-card kpi-pro"><div class="kpi-num" id="kpiPro">—</div><div class="kpi-lbl">★ Active PRO</div></div>
-        <div class="kpi-card kpi-free"><div class="kpi-num" id="kpiFree">—</div><div class="kpi-lbl">Free Users</div></div>
-        <div class="kpi-card kpi-exp"><div class="kpi-num" id="kpiExp">—</div><div class="kpi-lbl">Expiring (7d)</div></div>
+        <div class="kpi-card kpi-active" id="kpiCardAll" onclick="setStudentFilter('all')"><div class="kpi-num" id="kpiTotal">—</div><div class="kpi-lbl">Total Users</div></div>
+        <div class="kpi-card kpi-pro" id="kpiCardPro" onclick="setStudentFilter('pro')"><div class="kpi-num" id="kpiPro">—</div><div class="kpi-lbl">★ Active PRO</div></div>
+        <div class="kpi-card kpi-free" id="kpiCardFree" onclick="setStudentFilter('free')"><div class="kpi-num" id="kpiFree">—</div><div class="kpi-lbl">Free Users</div></div>
+        <div class="kpi-card kpi-exp" id="kpiCardExp" onclick="setStudentFilter('expiring')"><div class="kpi-num" id="kpiExp">—</div><div class="kpi-lbl">Expiring (7d)</div></div>
       </div>
 
       <div style="background:#F8FAFC;border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-top:8px;">
@@ -441,8 +446,19 @@
         <div id="proMsg"></div>
       </div>
 
-      <div style="margin-top:14px;">
-        <input id="studentSearch" name="student_search_q" type="search" autocomplete="off" placeholder="Search students by name or email..." oninput="renderStudentDashboard()">
+      <div class="stu-controls">
+        <input id="studentSearch" name="student_search_q" type="search" autocomplete="off" placeholder="Search students by name or email..." oninput="studentPage=1;renderStudentDashboard()" style="flex:1;min-width:200px;margin:0;">
+        <select id="studentSort" onchange="studentPage=1;renderStudentDashboard()" style="width:auto;min-width:165px;margin:0;">
+          <option value="pro_first">Sort: PRO First</option>
+          <option value="expiring">Sort: Expiring Soonest</option>
+          <option value="newest">Sort: Newest Joined</option>
+          <option value="name">Sort: Name (A–Z)</option>
+        </select>
+        <select id="studentPageSize" onchange="studentPage=1;renderStudentDashboard()" style="width:auto;min-width:110px;margin:0;">
+          <option value="10">10 / page</option>
+          <option value="20" selected>20 / page</option>
+          <option value="50">50 / page</option>
+        </select>
       </div>
 
       <div id="studentTable"></div>
@@ -1039,10 +1055,26 @@ async function refreshStudents() {
   } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 
+let studentFilter = "all";
+let studentPage = 1;
+
+function setStudentFilter(f) {
+  studentFilter = f || "all";
+  studentPage = 1;
+  renderStudentDashboard();
+}
+
+function goStudentPage(p) {
+  studentPage = Math.max(1, p);
+  renderStudentDashboard();
+}
+
 function renderStudentDashboard() {
   const box = document.getElementById("studentTable");
   const all = adminStudentRows || [];
   const q = ((document.getElementById("studentSearch") && document.getElementById("studentSearch").value) || "").trim().toLowerCase();
+  const sortBy = (document.getElementById("studentSort") && document.getElementById("studentSort").value) || "pro_first";
+  const pageSize = Number((document.getElementById("studentPageSize") && document.getElementById("studentPageSize").value) || 20);
 
   const allPro = all.filter(isStudentActivePro);
   const allFree = all.filter(r => !isStudentActivePro(r));
@@ -1057,70 +1089,111 @@ function renderStudentDashboard() {
   setKpi("kpiFree", allFree.length);
   setKpi("kpiExp", expiringSoon.length);
 
+  // Highlight active filter KPI card
+  const mapCard = { all: "kpiCardAll", pro: "kpiCardPro", free: "kpiCardFree", expiring: "kpiCardExp" };
+  Object.entries(mapCard).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("kpi-active", studentFilter === k);
+  });
+
   if (!all.length) {
     box.innerHTML = `<p class="sub" style="margin-top:12px;">No registered students yet.</p>`;
     return;
   }
 
-  const matchQ = r => !q || (r.full_name || "").toLowerCase().includes(q) || (r.email || "").toLowerCase().includes(q);
-  const pros = allPro.filter(matchQ).sort((a, b) => new Date(a.pro_until || 0) - new Date(b.pro_until || 0));
-  const frees = allFree.filter(matchQ);
+  let rows = studentFilter === "pro" ? allPro.slice()
+           : studentFilter === "free" ? allFree.slice()
+           : studentFilter === "expiring" ? expiringSoon.slice()
+           : all.slice();
 
-  const proHTML = pros.length
-    ? `<table><thead><tr><th>Name</th><th>Email</th><th>Valid Until</th><th>Days Left</th><th style="text-align:right;">Actions</th></tr></thead><tbody>${
-        pros.map(r => {
-          const exp = r.pro_until ? formatBDDateTime(r.pro_until).split(",")[0] : "Lifetime";
-          const dl = daysLeftUntil(r.pro_until);
-          const dlBadge = dl === null
-            ? `<span class="badge gold">∞</span>`
-            : dl <= 3
-              ? `<span class="badge exp">${dl}d left</span>`
-              : dl <= 7
-                ? `<span class="badge warn">${dl}d left</span>`
-                : `<span class="badge free">${dl}d left</span>`;
-          return `<tr>
-            <td><strong>${esc(r.full_name || "Student")}</strong></td>
-            <td>${esc(r.email)}</td>
-            <td>${esc(exp)}</td>
-            <td>${dlBadge}</td>
-            <td style="text-align:right;white-space:nowrap;">
-              <button class="btn amber sm" onclick="quickSetPro('${escAttr(r.email)}',true,30)">+30d</button>
-              <button class="btn ghost sm" onclick="fillProEmail('${escAttr(r.email)}')">Edit</button>
-              <button class="btn danger sm" onclick="quickSetPro('${escAttr(r.email)}',false,0)">Revoke</button>
-            </td>
-          </tr>`;
-        }).join("")
-      }</tbody></table>`
-    : `<p class="sub" style="margin:10px 4px 2px;">${q ? "No matching PRO users." : "No active PRO users yet."}</p>`;
+  if (q) {
+    rows = rows.filter(r => (r.full_name || "").toLowerCase().includes(q) || (r.email || "").toLowerCase().includes(q));
+  }
 
-  const freeHTML = frees.length
-    ? `<table><thead><tr><th>Name</th><th>Email</th><th>Joined</th><th style="text-align:right;">Actions</th></tr></thead><tbody>${
-        frees.map(r => {
-          const wasExpired = !!r.pro_until && new Date(r.pro_until).getTime() <= Date.now();
-          const joined = r.created_at ? r.created_at.slice(0, 10) : "—";
-          return `<tr>
-            <td><strong>${esc(r.full_name || "Student")}</strong>${wasExpired ? ' <span class="badge exp">Expired</span>' : ''}</td>
-            <td>${esc(r.email)}</td>
-            <td>${esc(joined)}</td>
-            <td style="text-align:right;white-space:nowrap;">
-              <button class="btn amber sm" onclick="quickSetPro('${escAttr(r.email)}',true,30)">Make PRO (30d)</button>
-              <button class="btn ghost sm" onclick="fillProEmail('${escAttr(r.email)}')">Custom</button>
-            </td>
-          </tr>`;
-        }).join("")
-      }</tbody></table>`
-    : `<p class="sub" style="margin:10px 4px 2px;">${q ? "No matching Free users." : "No Free users yet."}</p>`;
+  rows.sort((a, b) => {
+    if (sortBy === "name") return (a.full_name || a.email || "").localeCompare(b.full_name || b.email || "");
+    if (sortBy === "newest") return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+    if (sortBy === "expiring") {
+      const ad = isStudentActivePro(a) ? (daysLeftUntil(a.pro_until) ?? 99999) : 999999;
+      const bd = isStudentActivePro(b) ? (daysLeftUntil(b.pro_until) ?? 99999) : 999999;
+      return ad - bd;
+    }
+    // pro_first (default)
+    const ap = isStudentActivePro(a) ? 0 : 1;
+    const bp = isStudentActivePro(b) ? 0 : 1;
+    if (ap !== bp) return ap - bp;
+    if (ap === 0) return new Date(a.pro_until || 0) - new Date(b.pro_until || 0);
+    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+  });
+
+  const total = rows.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if (studentPage > totalPages) studentPage = totalPages;
+  const startIdx = (studentPage - 1) * pageSize;
+  const pageRows = rows.slice(startIdx, startIdx + pageSize);
+
+  const labelMap = { all: "All Students", pro: "★ Active PRO", free: "Free Users", expiring: "Expiring Soon (≤7d)" };
+
+  if (!total) {
+    box.innerHTML = `<div class="sec-box" style="margin-top:12px;"><div class="sec-head"><span>${labelMap[studentFilter] || "Students"}</span><span>0 found</span></div><div class="sec-body"><p class="sub" style="margin:6px 0;">No matching students in this filter.</p></div></div>`;
+    return;
+  }
+
+  const tbody = pageRows.map(r => {
+    const pro = isStudentActivePro(r);
+    const wasExpired = !pro && !!r.pro_until && new Date(r.pro_until).getTime() <= Date.now();
+    const joined = r.created_at ? r.created_at.slice(0, 10) : "—";
+    if (pro) {
+      const exp = r.pro_until ? formatBDDateTime(r.pro_until).split(",")[0] : "Lifetime";
+      const dl = daysLeftUntil(r.pro_until);
+      const dlBadge = dl === null ? `<span class="badge gold">∞</span>`
+                    : dl <= 3 ? `<span class="badge exp">${dl}d left</span>`
+                    : dl <= 7 ? `<span class="badge warn">${dl}d left</span>`
+                    : `<span class="badge free">${dl}d left</span>`;
+      return `<tr>
+        <td><strong>${esc(r.full_name || "Student")}</strong></td>
+        <td>${esc(r.email)}</td>
+        <td><span class="badge gold">★ PRO</span></td>
+        <td>${esc(exp)} ${dlBadge}</td>
+        <td style="text-align:right;white-space:nowrap;">
+          <button class="btn amber sm" onclick="quickSetPro('${escAttr(r.email)}',true,30)">+30d</button>
+          <button class="btn ghost sm" onclick="fillProEmail('${escAttr(r.email)}')">Edit</button>
+          <button class="btn danger sm" onclick="quickSetPro('${escAttr(r.email)}',false,0)">Revoke</button>
+        </td>
+      </tr>`;
+    }
+    return `<tr>
+      <td><strong>${esc(r.full_name || "Student")}</strong>${wasExpired ? ' <span class="badge exp">Expired</span>' : ''}</td>
+      <td>${esc(r.email)}</td>
+      <td><span class="badge free">FREE</span></td>
+      <td style="font-size:12px;color:#64748B;">Joined ${esc(joined)}</td>
+      <td style="text-align:right;white-space:nowrap;">
+        <button class="btn amber sm" onclick="quickSetPro('${escAttr(r.email)}',true,30)">Make PRO (30d)</button>
+        <button class="btn ghost sm" onclick="fillProEmail('${escAttr(r.email)}')">Custom</button>
+      </td>
+    </tr>`;
+  }).join("");
 
   box.innerHTML = `
-    <div class="sec-box sec-pro">
-      <div class="sec-head"><span>★ PRO Users</span><span>${pros.length}${q ? ' matched' : ' active'}</span></div>
-      <div class="sec-body">${proHTML}</div>
-    </div>
-    <div class="sec-box sec-free">
-      <div class="sec-head"><span>Free Users</span><span>${frees.length}${q ? ' matched' : ' users'}</span></div>
-      <div class="sec-body">${freeHTML}</div>
-    </div>
-  `;
+    <div class="sec-box" style="margin-top:12px;">
+      <div class="sec-head">
+        <span>${labelMap[studentFilter] || "Students"}</span>
+        <span>Showing ${startIdx + 1}–${Math.min(startIdx + pageSize, total)} of ${total}</span>
+      </div>
+      <div class="sec-body">
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Plan</th><th>Status / Valid Until</th><th style="text-align:right;">Actions</th></tr></thead>
+          <tbody>${tbody}</tbody>
+        </table>
+        <div class="stu-pager">
+          <span>Page <strong>${studentPage}</strong> of <strong>${totalPages}</strong></span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn ghost sm" ${studentPage <= 1 ? 'disabled' : ''} onclick="goStudentPage(${studentPage - 1})">&larr; Prev</button>
+            <button class="btn ghost sm" ${studentPage >= totalPages ? 'disabled' : ''} onclick="goStudentPage(${studentPage + 1})">Next &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
 }
 
 function fillProEmail(email) {
