@@ -358,6 +358,12 @@
 
   .badge.mega { background: linear-gradient(135deg, #5324B8, #EC4899); color: #fff; }
   .exam-item.mega-card { border-color: rgba(83,36,184,0.45); background: linear-gradient(135deg, rgba(83,36,184,0.03), rgba(236,72,153,0.03)); }
+  #orchidPrintArea { display: none; }
+  @media print {
+    body.printing-review > *:not(#orchidPrintArea) { display: none !important; }
+    body.printing-review #orchidPrintArea { display: block !important; background: #fff !important; color: #000 !important; padding: 14px; font-family: system-ui, -apple-system, sans-serif; }
+    body.printing-review .pq-item { page-break-inside: avoid; break-inside: avoid; border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  }
   @media print {
     header, #bottomNav, footer, .row, #profileMenu, .modal-bg, #leaderBox, #leaderBox + * { display: none !important; }
     body { background: #fff !important; color: #000 !important; }
@@ -782,7 +788,11 @@
           <h2 id="revTitle" style="margin:0;">Exam Review</h2>
           <p class="sub" id="revMeta" style="margin:2px 0 0;"></p>
         </div>
-        <button class="btn ghost sm" id="revBackBtn" onclick="goBackFromReview()">&larr; Back</button>
+        <div class="row" style="gap:6px;flex-wrap:wrap;">
+          <button class="btn emerald sm" onclick="shareReviewScorecard()">📸 Scorecard</button>
+          <button class="btn sm" id="revPdfBtn" onclick="downloadReviewPdf()">🖨 Save PDF</button>
+          <button class="btn ghost sm" id="revBackBtn" onclick="goBackFromReview()">&larr; Back</button>
+        </div>
       </div>
       <div id="revSureGuessBox" class="sg-grid hidden"></div>
       <div id="revFilterBar" class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px;"></div>
@@ -1382,8 +1392,88 @@ function renderReviewView(d) {
       </div>`;
     }).join("");
   }
+  const pdfBtn = document.getElementById("revPdfBtn");
+  if (pdfBtn) pdfBtn.textContent = isProActive() ? "🖨 Save PDF" : "🔒 PDF (Pro)";
   showOnly("reviewView");
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function shareReviewScorecard() {
+  if (!window._lastReviewData) return;
+  window._lastResultCard = window._lastReviewData;
+  shareResult();
+}
+
+function downloadReviewPdf() {
+  if (!isProActive()) {
+    openUpgradeModal();
+    return;
+  }
+  const d = window._lastReviewData;
+  if (!d) return;
+  const items = Array.isArray(d.review) ? d.review : [];
+  if (!items.length) { alert("No questions available to export."); return; }
+
+  const totAns = Number(d.correct_count || 0) + Number(d.wrong_count || 0);
+  const acc = totAns > 0 ? Math.round((Number(d.correct_count || 0) / totAns) * 100) : 0;
+  const dateStr = fmtHistDate(d.submitted_at) || new Date().toLocaleDateString("en-GB");
+
+  const qsHtml = items.map((q, i) => {
+    const opts = { A: q.option_a || "", B: q.option_b || "", C: q.option_c || "", D: q.option_d || "" };
+    const stLbl = q.status === "right" ? "Right" : q.status === "wrong" ? "Wrong" : "Skipped";
+    const confLbl = q.confidence === "sure" ? " • Sure" : q.confidence === "guess" ? " • 50-50 Guess" : "";
+    const optRows = ["A","B","C","D"].map(k => {
+      const isC = k === q.correct_option;
+      const isW = k === q.selected && !isC;
+      const bg = isC ? "#ECFDF5" : isW ? "#FEF2F2" : "#F8FAFC";
+      const bd = isC ? "#10B981" : isW ? "#EF4444" : "#E2E8F0";
+      const col = isC ? "#065F46" : isW ? "#991B1B" : "#0F172A";
+      return `<div style="padding:5px 9px;border-radius:6px;border:1px solid ${bd};background:${bg};color:${col};font-size:12.5px;margin-top:4px;"><strong>${k})</strong> ${esc(opts[k])}${isC ? " ✓" : isW ? " (Yours)" : ""}</div>`;
+    }).join("");
+    return `<div class="pq-item" style="page-break-inside:avoid;break-inside:avoid;border:1px solid #CBD5E1;border-radius:8px;padding:10px 12px;margin-bottom:10px;">
+      <div style="font-weight:700;font-size:13.5px;color:#0F172A;">${i + 1}. ${esc(q.question_text)}</div>
+      <div style="font-size:11px;color:#64748B;margin:3px 0 5px;"><strong>${stLbl}</strong>${esc(confLbl)}</div>
+      ${optRows}
+      ${q.explanation ? `<div style="margin-top:6px;font-size:12px;color:#334155;background:#F8FAFC;padding:5px 8px;border-radius:6px;"><strong>ব্যাখ্যা:</strong> ${esc(q.explanation)}</div>` : ""}
+    </div>`;
+  }).join("");
+
+  const paperHtml = `
+    <div style="border-bottom:2px solid #5B21B6;padding-bottom:10px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;">
+      <div>
+        <div style="font-size:19px;font-weight:800;color:#5B21B6;">Orchid Exam Prep — Question Paper &amp; Solution</div>
+        <div style="font-size:14px;font-weight:700;color:#0F172A;margin-top:2px;">${esc(d.exam_title || "Exam Review")}</div>
+        <div style="font-size:11.5px;color:#64748B;margin-top:2px;">${esc(dateStr)} • BCS • Bank • Primary • NTRCA</div>
+      </div>
+      <div style="text-align:right;font-size:12px;color:#0F172A;">
+        <div><strong>Score:</strong> ${d.score} (${acc}% acc)</div>
+        <div>Right: <strong>${d.correct_count}</strong> • Wrong: <strong>${d.wrong_count}</strong> • Skip: <strong>${d.skipped_count || 0}</strong></div>
+        <div>Sure: <strong>${d.sure_right || 0}/${d.sure_wrong || 0}</strong> • Guess: <strong>${d.guess_right || 0}/${d.guess_wrong || 0}</strong></div>
+      </div>
+    </div>
+    ${qsHtml}
+    <div style="text-align:center;font-size:11px;color:#64748B;margin-top:14px;border-top:1px solid #E2E8F0;padding-top:8px;">
+      Orchid Exam Prep • Powered by Orchid Soft • almueed01.github.io/orchid-exam-prep
+    </div>`;
+
+  // In-page isolated print container (works cleanly even when popups are blocked)
+  let area = document.getElementById("orchidPrintArea");
+  if (!area) {
+    area = document.createElement("div");
+    area.id = "orchidPrintArea";
+    document.body.appendChild(area);
+  }
+  area.innerHTML = paperHtml;
+  document.body.classList.add("printing-review");
+  const cleanup = () => {
+    document.body.classList.remove("printing-review");
+    window.removeEventListener("afterprint", cleanup);
+  };
+  window.addEventListener("afterprint", cleanup);
+  setTimeout(() => {
+    window.print();
+    setTimeout(cleanup, 2000);
+  }, 80);
 }
 
 function toggleProfileMenu(ev) {
