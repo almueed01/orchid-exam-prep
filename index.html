@@ -1298,6 +1298,7 @@ function openCurrentReview() {
 
 async function openAttemptReview(attemptId, returnTab) {
   if (!attemptId) return;
+  try { history.replaceState(null, "", "#review:" + attemptId); } catch (e) {}
   window._revReturnTab = returnTab || "history";
   window._revFilter = "all";
   document.getElementById("revTitle").textContent = "Loading paper...";
@@ -2993,16 +2994,35 @@ state.session = readLS(LS_SESSION, null);
 renderAccountUI();
 (function() {
   const h = location.hash.replace("#", "");
-  const vmap = { exams: "homeView", mega: "megaView", custom: "customView", mistakes: "mistakesView", bookmarks: "bookmarksView" };
-  if (state.session && vmap[h]) {
-    document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === h));
-    showOnly(vmap[h]);
+  const vmap = {
+    exams: "homeView",
+    mega: "megaView",
+    custom: "customView",
+    mistakes: "mistakesView",
+    bookmarks: "bookmarksView",
+    history: "historyView"
+  };
+  if (state.session) {
+    if (h.startsWith("review:")) {
+      showOnly("reviewView");
+    } else if (vmap[h]) {
+      document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === h));
+      showOnly(vmap[h]);
+    }
   }
 })();
 loadProfile()
   .then(() => Promise.all([loadSyncedData(), loadExams()]))
   .then(() => {
-    if (state.profile) { const h = location.hash.replace("#", ""); switchTab(["exams","mega","custom","mistakes","bookmarks"].includes(h) ? h : "exams"); }
+    if (state.profile) {
+      const h = location.hash.replace("#", "");
+      if (h.startsWith("review:")) {
+        const aid = h.slice(7).trim();
+        if (aid) { openAttemptReview(aid, "history"); return; }
+      }
+      const allowed = ["exams","mega","custom","mistakes","bookmarks","history"];
+      switchTab(allowed.includes(h) ? h : "exams");
+    }
     else { showOnly("landingView"); }
   })
   .catch(e => {
