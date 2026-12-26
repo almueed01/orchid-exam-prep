@@ -300,7 +300,12 @@
           <h2 style="margin-bottom:2px;">Question Bank Manager</h2>
           <p class="sub" style="margin:0;">Upload questions for Custom Exams (20 / 50 / 100 / 200 Qs) and control which subjects are enabled or Pro-only.</p>
         </div>
-        <button class="btn ghost sm" onclick="refreshBank()">↻ Refresh</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn ghost sm" onclick="copyBankSummaryForSheets()" id="btnCopyBankSheets" title="Google Sheets বা চ্যাটে সরাসরি Ctrl+V করার জন্য কপি করুন">📋 Copy for Sheets</button>
+          <button class="btn emerald sm" onclick="exportBankSummaryCSV()" title="সব ফোল্ডারের FREE/PRO সংখ্যার CSV ডাউনলোড করুন">📊 Summary CSV</button>
+          <button class="btn sm" onclick="exportAllBankQuestionsCSV()" id="btnExportAllBank" title="সব প্রশ্নসহ পূর্ণাঙ্গ ব্যাকআপ CSV ডাউনলোড করুন">⬇️ All Qs CSV</button>
+          <button class="btn ghost sm" onclick="refreshBank()">↻ Refresh</button>
+        </div>
       </div>
 
       <div id="bankTable" style="overflow-x:auto;margin-top:8px;"></div>
@@ -1431,6 +1436,90 @@ async function refreshBank() {
     `;
   } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
+function csvEscapeCell(val) {
+  const s = String(val == null ? "" : val).replace(/\r?\n/g, " ");
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function triggerCsvDownload(filename, csvText) {
+  const blob = new Blob(["\uFEFF" + csvText], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 250);
+}
+function getBankSummaryStats() {
+  const getFree = r => r.free_q_count != null ? Number(r.free_q_count) : (r.is_premium ? 0 : Number(r.q_count || 0));
+  const getPro = r => r.pro_q_count != null ? Number(r.pro_q_count) : (r.is_premium ? Number(r.q_count || 0) : 0);
+  const rows = (bankAdminRows || []).map(r => {
+    const fc = getFree(r), pc = getPro(r);
+    return { category: r.category, status: r.is_enabled ? "ON" : "OFF", free: fc, pro: pc, total: fc + pc };
+  });
+  const totalFree = rows.reduce((s, r) => s + r.free, 0);
+  const totalPro = rows.reduce((s, r) => s + r.pro, 0);
+  return { rows, totalFree, totalPro, totalAll: totalFree + totalPro };
+}
+function exportBankSummaryCSV() {
+  if (!bankAdminRows || !bankAdminRows.length) { alert("No Question Bank data loaded yet. Click Refresh first."); return; }
+  const { rows, totalFree, totalPro, totalAll } = getBankSummaryStats();
+  const lines = ["Folder,Status,FREE,PRO,Total"];
+  rows.forEach(r => lines.push([r.category, r.status, r.free, r.pro, r.total].map(csvEscapeCell).join(",")));
+  lines.push(["TOTAL (" + rows.length + " Folders)", "", totalFree, totalPro, totalAll].map(csvEscapeCell).join(","));
+  const today = new Date().toISOString().slice(0, 10);
+  triggerCsvDownload("orchid-question-bank-summary-" + today + ".csv", lines.join("\n"));
+}
+async function copyBankSummaryForSheets() {
+  if (!bankAdminRows || !bankAdminRows.length) { alert("No Question Bank data loaded yet. Click Refresh first."); return; }
+  const { rows, totalFree, totalPro, totalAll } = getBankSummaryStats();
+  const lines = ["Folder\tStatus\tFREE\tPRO\tTotal"];
+  rows.forEach(r => lines.push([r.category, r.status, r.free, r.pro, r.total].join("\t")));
+  lines.push(["TOTAL (" + rows.length + " Folders)", "", totalFree, totalPro, totalAll].join("\t"));
+  const btn = document.getElementById("btnCopyBankSheets");
+  try {
+    await navigator.clipboard.writeText(lines.join("\n"));
+    if (btn) { const old = btn.textContent; btn.textContent = "✓ Copied!"; setTimeout(() => { btn.textContent = old; }, 2000); }
+  } catch (e) {
+    prompt("Copy this table (Ctrl+C) and paste into Google Sheets or chat:", lines.join("\n"));
+  }
+}
+async function exportAllBankQuestionsCSV() {
+  if (!bankAdminRows || !bankAdminRows.length) { alert("No Question Bank data loaded yet. Click Refresh first."); return; }
+  const btn = document.getElementById("btnExportAllBank");
+  const oldLabel = btn ? btn.textContent : "";
+  if (btn) btn.disabled = true;
+  try {
+    const lines = ["Category,Tier,Question,Option A,Option B,Option C,Option D,Correct,Explanation"];
+    for (let i = 0; i < bankAdminRows.length; i++) {
+      const cat = bankAdminRows[i].category;
+      if (btn) btn.textContent = `Exporting ${i + 1}/${bankAdminRows.length}...`;
+      const qs = await rpc("admin_list_bank_questions", { p_pass: ADMIN_PASS, p_category: cat });
+      (qs || []).forEach(q => {
+        lines.push([
+          cat,
+          q.is_premium ? "PRO" : "FREE",
+          q.question_text,
+          q.option_a,
+          q.option_b,
+          q.option_c,
+          q.option_d,
+          q.correct_option,
+          q.explanation || ""
+        ].map(csvEscapeCell).join(","));
+      });
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    triggerCsvDownload("orchid-question-bank-full-" + today + ".csv", lines.join("\n"));
+    if (btn) { btn.textContent = "✓ Downloaded!"; setTimeout(() => { btn.textContent = oldLabel; }, 2200); }
+  } catch (e) {
+    alert("Export failed: " + (e.message || e));
+    if (btn) btn.textContent = oldLabel;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 async function toggleBankRow(i, mode) {
   const r = bankAdminRows[i]; if (!r) return;
   try {
