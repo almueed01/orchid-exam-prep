@@ -1563,7 +1563,7 @@ function pingLiveSheetSync() {
   const url = getSheetWebhookUrl();
   if (!url) return;
   updateSheetSyncBtnState("syncing");
-  fetch(url, { method: "POST", mode: "no-cors", body: "{}" })
+  fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), { method: "GET", mode: "no-cors", cache: "no-store" })
     .then(() => updateSheetSyncBtnState("done"))
     .catch(() => updateSheetSyncBtnState());
 }
