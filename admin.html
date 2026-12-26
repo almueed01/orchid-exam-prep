@@ -303,6 +303,7 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn ghost sm" onclick="copyBankSummaryForSheets()" id="btnCopyBankSheets" title="Google Sheets বা চ্যাটে সরাসরি Ctrl+V করার জন্য কপি করুন">📋 Copy for Sheets</button>
           <a class="btn emerald sm" href="https://docs.google.com/spreadsheets/d/1u3-naGoBGhlYFI6nVbcHjgfSlHVE9Q8vBsBMG7qQ0bA/edit" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;" title="লাইভ Google Sheet ট্র্যাকার ওপেন করুন">📊 Live Google Sheet</a>
+          <button class="btn ghost sm" onclick="configureSheetWebhook()" id="btnSheetSyncCfg" title="Apps Script Web App URL সেট করলে প্রতিবার প্রশ্ন আপলোড/এডিট করার ১ সেকেন্ডেই Google Sheet অটো-আপডেট হবে">⚡ Auto-Sync</button>
           <button class="btn ghost sm" onclick="refreshBank()">↻ Refresh</button>
         </div>
       </div>
@@ -1382,7 +1383,9 @@ function setBankUploadTier(isPro) {
   }
 }
 
-async function refreshBank() {
+async function refreshBank(triggerSheetSync) {
+  updateSheetSyncBtnState();
+  if (triggerSheetSync) pingLiveSheetSync();
   const box = document.getElementById("bankTable");
   if (!box) return;
   try {
@@ -1519,6 +1522,53 @@ async function exportAllBankQuestionsCSV() {
   }
 }
 
+const SHEET_SYNC_WEBHOOK_KEY = "orchid_sheet_webhook_v1";
+const DEFAULT_SHEET_WEBHOOK_URL = "";
+
+function getSheetWebhookUrl() {
+  try {
+    const saved = (localStorage.getItem(SHEET_SYNC_WEBHOOK_KEY) || "").trim();
+    if (saved) return saved;
+  } catch (e) {}
+  return DEFAULT_SHEET_WEBHOOK_URL;
+}
+function updateSheetSyncBtnState(state) {
+  const btn = document.getElementById("btnSheetSyncCfg");
+  if (!btn) return;
+  const hasUrl = !!getSheetWebhookUrl();
+  if (state === "syncing") {
+    btn.textContent = "⏳ Syncing...";
+  } else if (state === "done") {
+    btn.textContent = "✓ Sheet Synced";
+    setTimeout(() => updateSheetSyncBtnState(), 2200);
+  } else {
+    btn.textContent = hasUrl ? "⚡ Live Sync ON" : "⚡ Setup Auto-Sync";
+  }
+}
+function configureSheetWebhook() {
+  const cur = getSheetWebhookUrl();
+  const next = prompt(
+    "Paste your Google Apps Script Web App URL (ends with /exec) for instant 1-second auto-sync.\nLeave empty to disable:",
+    cur
+  );
+  if (next === null) return;
+  const trimmed = next.trim();
+  try {
+    if (trimmed) localStorage.setItem(SHEET_SYNC_WEBHOOK_KEY, trimmed);
+    else localStorage.removeItem(SHEET_SYNC_WEBHOOK_KEY);
+  } catch (e) {}
+  updateSheetSyncBtnState();
+  if (trimmed) pingLiveSheetSync();
+}
+function pingLiveSheetSync() {
+  const url = getSheetWebhookUrl();
+  if (!url) return;
+  updateSheetSyncBtnState("syncing");
+  fetch(url, { method: "POST", mode: "no-cors", body: "{}" })
+    .then(() => updateSheetSyncBtnState("done"))
+    .catch(() => updateSheetSyncBtnState());
+}
+
 async function toggleBankRow(i, mode) {
   const r = bankAdminRows[i]; if (!r) return;
   try {
@@ -1528,7 +1578,7 @@ async function toggleBankRow(i, mode) {
       p_is_premium: mode === "pro" ? !r.is_premium : r.is_premium,
       p_negative_mark: r.negative_mark || 0.5
     });
-    await refreshBank();
+    await refreshBank(true);
   } catch (e) { alert("Error: " + e.message); }
 }
 
@@ -1670,7 +1720,7 @@ async function deleteBankQ(id) {
     await rpc("admin_delete_bank_question", { p_pass: ADMIN_PASS, p_id: id });
     bankPreviewQs = bankPreviewQs.filter(x => x.id !== id);
     renderBankPreview();
-    await refreshBank();
+    await refreshBank(true);
   } catch (e) { alert("Error: " + e.message); }
 }
 
@@ -1680,7 +1730,7 @@ async function toggleBankQTier(id, makePro) {
     const row = bankPreviewQs.find(x => x.id === id);
     if (row) row.is_premium = !!makePro;
     renderBankPreview();
-    await refreshBank();
+    await refreshBank(true);
   } catch (e) { alert("Error: " + e.message); }
 }
 
@@ -1710,7 +1760,7 @@ async function deleteBankCategory(i) {
   if (!confirm(`Delete "${r.category}"${note} from Question Bank?`)) return;
   try {
     await rpc("admin_delete_bank_category", { p_pass: ADMIN_PASS, p_category: r.category });
-    await refreshBank();
+    await refreshBank(true);
   } catch (e) { alert("Error: " + e.message); }
 }
 
@@ -1720,7 +1770,7 @@ async function quickToggleBank(en, pro) {
     await rpc("admin_set_bank_setting", {
       p_pass: ADMIN_PASS, p_category: cat, p_is_enabled: en, p_is_premium: pro, p_negative_mark: 0.5
     });
-    await refreshBank();
+    await refreshBank(true);
     const msg = document.getElementById("bankMsg");
     msg.className = "ok"; msg.textContent = `${cat} set to ${en?'ON':'OFF'} (${pro?'PRO':'FREE'}).`;
   } catch (e) { alert("Error: " + e.message); }
@@ -1760,7 +1810,7 @@ async function uploadBankBulk() {
       msg.className = "ok"; msg.textContent = `Added ${res} question(s) to ${cat}!`;
     }
     document.getElementById("bankBulk").value = "";
-    await refreshBank();
+    await refreshBank(true);
   } catch (e) { msg.className = "err"; msg.textContent = e.message; }
 }
 
